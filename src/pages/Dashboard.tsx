@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, Progress, Ri
 import { ActivityArea } from '@/components/LazyCharts';
 import { daysUntil, num, pct } from '@/lib/utils';
 import { useMe } from '@/components/AppLayout';
+import { BBMark } from '@/components/Logo';
 
 interface Dash {
   level: { xp_total: number; level: number; streak_days: number; best_streak: number; nextLevelXp: number; currentLevelXp: number };
@@ -47,11 +48,11 @@ export default function Dashboard() {
 
   return <div className="space-y-6">
     <section className="relative overflow-hidden rounded-3xl bg-hero p-6 text-white shadow-xl sm:p-8 animate-fade-in">
-      <div className="absolute -right-10 -top-10 size-56 rounded-full bg-emerald-400/10 blur-2xl" />
+      <div className="absolute -right-10 -top-10 size-56 rounded-full bg-bb-yellow/10 blur-2xl" />
       <div className="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
         <div>
-          <p className="text-sm font-medium text-emerald-200/90">{hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'}{name ? `, ${name}` : ''} 👋</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Rumo ao Banco do Brasil</h1>
+          <p className="text-sm font-medium text-bb-yellow">{hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'}{name ? `, ${name}` : ''} 👋</p>
+          <h1 className="mt-1 flex items-center gap-3 text-2xl font-extrabold tracking-tight sm:text-3xl"><BBMark className="size-10" />Rumo ao Banco do Brasil</h1>
           {quote.data && <figure className="mt-4 max-w-2xl">
             <blockquote className="text-base leading-relaxed text-white/90 sm:text-lg">“{quote.data.text}”</blockquote>
             <figcaption className="mt-2 flex items-center gap-3 text-xs text-white/60">
@@ -65,12 +66,12 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="flex items-center gap-5">
-          <Ring value={d?.readiness.index ?? 0} size={136} stroke={11} track="rgb(255 255 255 / 0.12)" color="#34d399">
+          <Ring value={d?.readiness.index ?? 0} size={136} stroke={11} track="rgb(255 255 255 / 0.15)" color="#fcfc30">
             <span className="text-3xl font-extrabold">{d?.readiness.index ?? '—'}</span><span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Preparação</span>
           </Ring>
           <div className="space-y-2 text-sm">
             {days != null && <div><p className="text-3xl font-extrabold tabular-nums">{days > 0 ? days : 0}</p><p className="text-xs text-white/60">dias até a prova</p></div>}
-            {days == null && <Link to="/configuracoes" className="text-xs text-emerald-200 underline">Definir data da prova</Link>}
+            {days == null && <Link to="/configuracoes" className="text-xs text-bb-yellow underline">Definir data da prova</Link>}
             <p className="flex items-center gap-1 font-semibold text-orange-300"><Flame className="size-4" />{lvl?.streak_days ?? 0} dia(s) seguidos</p>
           </div>
         </div>
@@ -124,7 +125,7 @@ export default function Dashboard() {
       <Card className="lg:col-span-2">
         <CardHeader><CardTitle>Atalhos</CardTitle></CardHeader>
         <CardContent className="grid grid-cols-4 gap-2 sm:grid-cols-8">{SHORTCUTS.map((s) => <Link key={s.to} to={s.to} className="flex flex-col items-center gap-1.5 rounded-xl p-2 text-center text-xs font-semibold hover:bg-surface-2">
-          <span className="rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-700/15 p-2.5 text-primary"><s.icon className="size-5" /></span>{s.label}</Link>)}</CardContent>
+          <span className="rounded-xl bg-gradient-to-br from-bb-blue/15 to-bb-blue-dark/15 p-2.5 text-primary"><s.icon className="size-5" /></span>{s.label}</Link>)}</CardContent>
       </Card>
       <Card>
         <CardHeader><CardTitle>Base de estudo</CardTitle></CardHeader>

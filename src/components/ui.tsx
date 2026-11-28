@@ -13,7 +13,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default: 'bg-primary text-primary-fg shadow-sm hover:brightness-110',
-        accent: 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-900/20 hover:brightness-110',
+        accent: 'bg-bb-yellow text-navy shadow-md shadow-navy/20 hover:brightness-105',
         outline: 'border border-border bg-surface hover:bg-surface-2',
         ghost: 'hover:bg-surface-2',
         danger: 'bg-danger text-white hover:brightness-110',
@@ -66,7 +66,7 @@ export function Field({ label, error, hint, children }: { label: string; error?:
 export function Progress({ value, className, barClassName, color }: { value: number; className?: string; barClassName?: string; color?: string }) {
   const v = Math.max(0, Math.min(100, value));
   return <div className={cn('h-2 w-full overflow-hidden rounded-full bg-surface-2', className)} role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
-    <div className={cn('h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-700', barClassName)} style={{ width: `${v}%`, background: color }} />
+    <div className={cn('h-full rounded-full bg-gradient-to-r from-bb-blue to-bb-blue-dark transition-all duration-700', barClassName)} style={{ width: `${v}%`, background: color }} />
   </div>;
 }
 
@@ -75,7 +75,7 @@ export function Ring({ value, size = 120, stroke = 10, children, color, track = 
   const r = (size - stroke) / 2; const c = 2 * Math.PI * r; const v = Math.max(0, Math.min(100, value));
   return <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
     <svg width={size} height={size} className="-rotate-90">
-      <defs><linearGradient id={gid} x1="0" x2="1"><stop offset="0" stopColor="#10b981" /><stop offset="1" stopColor="#0f766e" /></linearGradient></defs>
+      <defs><linearGradient id={gid} x1="0" x2="1"><stop offset="0" stopColor="#465eff" /><stop offset="1" stopColor="#2a3bd1" /></linearGradient></defs>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color ?? `url(#${gid})`} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (v / 100) * c} style={{ transition: 'stroke-dashoffset 1s ease' }} />
     </svg>
@@ -102,7 +102,7 @@ export function ErrorState({ error, retry }: { error: unknown; retry?: () => voi
 export function PageHeader({ title, description, icon: Icon, actions }: { title: string; description?: React.ReactNode; icon?: React.ComponentType<{ className?: string }>; actions?: React.ReactNode }) {
   return <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between animate-fade-in">
     <div className="flex items-start gap-3">
-      {Icon && <div className="mt-0.5 rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-600/15 p-2.5 text-primary"><Icon className="size-5" /></div>}
+      {Icon && <div className="mt-0.5 rounded-xl bg-gradient-to-br from-bb-blue/15 to-bb-blue-dark/15 p-2.5 text-primary"><Icon className="size-5" /></div>}
       <div><h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>{description && <p className="mt-1 text-sm text-muted">{description}</p>}</div>
     </div>
     {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

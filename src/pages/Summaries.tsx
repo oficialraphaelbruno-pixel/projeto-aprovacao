@@ -8,11 +8,11 @@ import { useSubjects } from '@/hooks/useSubjects';
 import { fmtDate } from '@/lib/utils';
 
 interface MindNode { label: string; children: MindNode[] }
-const COLORS = ['#10b981', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ef4444', '#14b8a6', '#6366f1'];
+const COLORS = ['#465eff', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ef4444', '#14b8a6', '#6366f1'];
 
 function MindMapView({ data }: { data: MindNode }) {
   return <div className="overflow-x-auto pb-2"><div className="flex min-w-max items-start gap-6 p-2">
-    <div className="mt-2 rounded-2xl bg-gradient-to-br from-navy to-petrol px-5 py-4 text-center font-bold text-white shadow-lg">{data.label}</div>
+    <div className="mt-2 rounded-2xl bg-gradient-to-br from-navy to-bb-blue-dark px-5 py-4 text-center font-bold text-white shadow-lg">{data.label}</div>
     <div className="space-y-3 border-l-2 border-border pl-6">{data.children.map((c, i) => <div key={i} className="relative">
       <span className="absolute -left-6 top-4 h-0.5 w-6" style={{ background: COLORS[i % COLORS.length] }} />
       <div className="flex items-start gap-4"><div className="rounded-xl border-2 px-4 py-2 text-sm font-semibold" style={{ borderColor: COLORS[i % COLORS.length] }}>{c.label}</div>

@@ -75,7 +75,7 @@ export function ChatThread({ chat, compact }: { chat: ReturnType<typeof useChat>
   return <div className="flex h-full min-h-0 flex-col">
     <div className={cn('flex-1 space-y-4 overflow-y-auto scrollbar-thin', compact ? 'p-3' : 'p-1 sm:p-2')}>
       {!chat.messages.length && <div className="space-y-3 py-4 text-center">
-        <div className="mx-auto w-fit rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 p-3 text-white"><Sparkles className="size-6" /></div>
+        <div className="mx-auto w-fit rounded-2xl bg-bb-yellow p-3 text-navy"><Sparkles className="size-6" /></div>
         <p className="font-bold">Olá! Sou seu Mentor IA.</p>
         <p className="mx-auto max-w-sm text-sm text-muted">Tiro dúvidas com base nas suas apostilas e executo ações reais: crio flashcards, simulados, planos e sessões de estudo.</p>
         <div className="flex flex-wrap justify-center gap-2 pt-1">{SUGGESTIONS.slice(0, compact ? 3 : 5).map((s) => <button key={s} onClick={() => chat.send(s)} className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:border-primary hover:text-primary">{s}</button>)}</div>

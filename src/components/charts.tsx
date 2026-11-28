@@ -7,13 +7,13 @@ const shortDay = (d: string) => { const [, m, day] = d.split('-'); return `${day
 
 export function ActivityArea({ data }: { data: Array<{ day: string; minutes: number; questions: number }> }) {
   return <ResponsiveContainer width="100%" height={220}><AreaChart data={data} margin={{ left: -20, right: 8, top: 8 }}>
-    <defs><linearGradient id="gMin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#10b981" stopOpacity={0.35} /><stop offset="1" stopColor="#10b981" stopOpacity={0} /></linearGradient>
-      <linearGradient id="gQ" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0f4c5c" stopOpacity={0.3} /><stop offset="1" stopColor="#0f4c5c" stopOpacity={0} /></linearGradient></defs>
+    <defs><linearGradient id="gMin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#465eff" stopOpacity={0.35} /><stop offset="1" stopColor="#465eff" stopOpacity={0} /></linearGradient>
+      <linearGradient id="gQ" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c9b800" stopOpacity={0.3} /><stop offset="1" stopColor="#c9b800" stopOpacity={0} /></linearGradient></defs>
     <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
     <XAxis dataKey="day" tickFormatter={shortDay} {...axis} /><YAxis {...axis} allowDecimals={false} />
     <Tooltip {...tip} labelFormatter={(l) => shortDay(String(l))} />
-    <Area type="monotone" dataKey="minutes" name="Minutos" stroke="#10b981" strokeWidth={2} fill="url(#gMin)" />
-    <Area type="monotone" dataKey="questions" name="Questões" stroke="#16697a" strokeWidth={2} fill="url(#gQ)" />
+    <Area type="monotone" dataKey="minutes" name="Minutos" stroke="#465eff" strokeWidth={2} fill="url(#gMin)" />
+    <Area type="monotone" dataKey="questions" name="Questões" stroke="#a89800" strokeWidth={2} fill="url(#gQ)" />
   </AreaChart></ResponsiveContainer>;
 }
 
@@ -25,7 +25,7 @@ export function SubjectBars({ data }: { data: Array<{ name: string; accuracy: nu
   </BarChart></ResponsiveContainer>;
 }
 
-export function TrendLine({ data, dataKey, name, color = '#10b981', yUnit }: { data: Array<Record<string, unknown>>; dataKey: string; name: string; color?: string; yUnit?: string }) {
+export function TrendLine({ data, dataKey, name, color = '#465eff', yUnit }: { data: Array<Record<string, unknown>>; dataKey: string; name: string; color?: string; yUnit?: string }) {
   return <ResponsiveContainer width="100%" height={220}><LineChart data={data} margin={{ left: -16, right: 8, top: 8 }}>
     <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" /><XAxis dataKey="label" {...axis} /><YAxis {...axis} unit={yUnit} />
     <Tooltip {...tip} /><Line type="monotone" dataKey={dataKey} name={name} stroke={color} strokeWidth={2.5} dot={{ r: 3 }} />
@@ -43,11 +43,11 @@ export function StackedBars({ data, keys }: { data: Array<Record<string, unknown
 export function SubjectRadar({ data }: { data: Array<{ subject: string; value: number }> }) {
   return <ResponsiveContainer width="100%" height={280}><RadarChart data={data} outerRadius="72%">
     <PolarGrid stroke="var(--border)" /><PolarAngleAxis dataKey="subject" tick={{ fill: 'var(--muted)', fontSize: 10 }} />
-    <Radar dataKey="value" name="Acerto %" stroke="#10b981" fill="#10b981" fillOpacity={0.3} /><Tooltip {...tip} />
+    <Radar dataKey="value" name="Acerto %" stroke="#465eff" fill="#465eff" fillOpacity={0.3} /><Tooltip {...tip} />
   </RadarChart></ResponsiveContainer>;
 }
 
-export function SimpleBars({ data, color = '#0f766e', unit }: { data: Array<{ label: string; value: number }>; color?: string; unit?: string }) {
+export function SimpleBars({ data, color = '#465eff', unit }: { data: Array<{ label: string; value: number }>; color?: string; unit?: string }) {
   return <ResponsiveContainer width="100%" height={220}><BarChart data={data} margin={{ left: -16, right: 8, top: 8 }}>
     <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" /><XAxis dataKey="label" {...axis} /><YAxis {...axis} unit={unit} />
     <Tooltip {...tip} /><Bar dataKey="value" fill={color} radius={[6, 6, 0, 0]} />

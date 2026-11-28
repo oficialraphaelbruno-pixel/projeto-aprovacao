@@ -28,7 +28,7 @@ export default function System() {
           <div className="grid grid-cols-2 gap-3"><Field label="Cotação USD→BRL" hint="Usada para converter o custo"><Input type="number" step={0.01} value={f.usdBrlRate} onChange={(e) => setF({ ...f, usdBrlRate: Number(e.target.value) })} /></Field>
             <Field label="Máx. tokens de saída (chat)"><Input type="number" value={f.maxOutputTokens} onChange={(e) => setF({ ...f, maxOutputTokens: Number(e.target.value) })} /></Field>
             <Field label="Modelo do Mentor"><Input value={f.chatModel} onChange={(e) => setF({ ...f, chatModel: e.target.value })} /></Field><Field label="Modelo econômico"><Input value={f.cheapModel} onChange={(e) => setF({ ...f, cheapModel: e.target.value })} /></Field></div>
-          <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={f.aiEnabled} onChange={(e) => setF({ ...f, aiEnabled: e.target.checked })} className="size-4 accent-emerald-600" />IA habilitada</label>
+          <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={f.aiEnabled} onChange={(e) => setF({ ...f, aiEnabled: e.target.checked })} className="size-4 accent-[#465eff]" />IA habilitada</label>
           <Button onClick={() => save.mutate()} loading={save.isPending}><Save />Salvar</Button></Card>
         <Card className="p-5"><p className="mb-1 font-bold">Preços por modelo (USD / 1M tokens)</p><p className="mb-3 text-xs text-muted">Confira e atualize conforme a página oficial de preços da OpenAI. Usados nas estimativas e no controle de orçamento.</p>
           <div className="space-y-3">{s.data?.models.map((m) => <ModelRow key={m.id} m={m} onSave={(x) => saveModel.mutate(x)} />)}</div></Card>

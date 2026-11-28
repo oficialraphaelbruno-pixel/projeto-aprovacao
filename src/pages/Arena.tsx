@@ -8,7 +8,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   'memoria-bancaria': Brain, 'quem-faz-o-que': Building2, 'desafio-das-siglas': Type, 'duelo-de-formulas': Sigma, 'verdadeiro-ou-falso': CheckCheck, 'complete-o-conceito': Puzzle,
   'quiz-relampago': Zap, 'conecte-os-conceitos': Link2, 'caca-a-pegadinha': SearchCheck, 'simulador-de-agencia': Store, 'desafio-do-mercado': TrendingUpDown, 'escada-da-aprovacao': TrendingUp,
 };
-const GRAD = ['from-emerald-500 to-teal-700', 'from-sky-600 to-navy', 'from-teal-500 to-petrol', 'from-amber-500 to-orange-600', 'from-indigo-500 to-navy', 'from-emerald-600 to-cyan-700'];
+const GRAD = ['from-bb-blue to-navy', 'from-navy to-bb-blue-dark', 'from-bb-blue-dark to-petrol', 'from-amber-400 to-yellow-600', 'from-indigo-500 to-navy', 'from-petrol to-bb-blue'];
 
 export default function Arena() {
   const q = useQuery({ queryKey: ['games'], queryFn: () => api<Array<{ slug: string; name: string; description: string; items: number; best: number | null }>>('/games') });

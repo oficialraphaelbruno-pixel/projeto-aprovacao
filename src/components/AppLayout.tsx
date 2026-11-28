@@ -40,7 +40,7 @@ function Sidebar({ onNavigate, isAdmin }: { onNavigate?: () => void; isAdmin: bo
     {NAV.filter((g) => !g.admin || isAdmin).map((g) => <div key={g.group}>
       <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-white/40">{g.group}</p>
       <div className="flex flex-col gap-0.5">{g.items.map((it) => <NavLink key={it.to} to={it.to} end={it.to === '/'} onClick={onNavigate}
-        className={({ isActive }) => cn('flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-white/70 transition hover:bg-white/5 hover:text-white', isActive && 'bg-gradient-to-r from-emerald-500/20 to-teal-500/5 text-white shadow-inner ring-1 ring-white/10')}>
+        className={({ isActive }) => cn('flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-white/70 transition hover:bg-white/5 hover:text-white', isActive && 'bg-gradient-to-r from-bb-yellow/25 to-bb-yellow/5 text-bb-yellow shadow-inner ring-1 ring-bb-yellow/20')}>
         <it.icon className="size-4 shrink-0" />{it.label}</NavLink>)}</div>
     </div>)}
   </nav>;
@@ -59,20 +59,21 @@ export function AppLayout() {
 
   return <div className="flex min-h-full">
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col bg-navy text-white lg:flex">
-      <div className="px-6 py-5"><Logo /></div>
+      <div className="px-6 py-5"><Logo bb /></div>
       <div className="flex-1 overflow-y-auto scrollbar-thin"><Sidebar isAdmin={isAdmin} /></div>
+      <p className="border-t border-white/10 px-6 py-3 text-[10px] leading-snug text-white/40">Plataforma pessoal de estudos, sem vínculo com o Banco do Brasil.</p>
     </aside>
     {open && <div className="fixed inset-0 z-40 lg:hidden">
       <div className="absolute inset-0 bg-navy/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
       <aside className="absolute inset-y-0 left-0 flex w-80 max-w-[85%] flex-col bg-navy text-white animate-fade-in">
-        <div className="flex items-center justify-between px-5 py-4"><Logo /><button className="rounded-lg p-2 hover:bg-white/10" onClick={() => setOpen(false)} aria-label="Fechar menu"><X className="size-5" /></button></div>
+        <div className="flex items-center justify-between px-5 py-4"><Logo bb /><button className="rounded-lg p-2 hover:bg-white/10" onClick={() => setOpen(false)} aria-label="Fechar menu"><X className="size-5" /></button></div>
         <div className="flex-1 overflow-y-auto"><Sidebar isAdmin={isAdmin} onNavigate={() => setOpen(false)} /></div>
       </aside>
     </div>}
     <div className="flex min-w-0 flex-1 flex-col lg:pl-72">
       <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-bg/80 px-4 backdrop-blur-xl sm:px-6">
         <button className="rounded-lg p-2 hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Abrir menu"><Menu className="size-5" /></button>
-        <div className="lg:hidden"><Logo compact /></div>
+        <div className="lg:hidden"><Logo compact bb /></div>
         <div className="ml-auto flex items-center gap-2">
           {dash.data && <div className="hidden items-center gap-3 rounded-xl border border-border bg-surface px-3 py-1.5 text-sm sm:flex">
             <span className="flex items-center gap-1 font-semibold text-orange-500"><Flame className="size-4" />{dash.data.level.streak_days ?? 0}</span>

@@ -44,7 +44,7 @@ export default function Costs() {
     </div>
     <div className="mb-6 grid gap-6 lg:grid-cols-2">
       <Card className="p-5"><p className="mb-3 font-bold">Custo diário da IA (R$)</p>{c.ai_daily.length ? <SimpleBars data={c.ai_daily.map((d) => ({ label: d.day.slice(5), value: Number(d.cost_brl) }))} /> : <p className="text-sm text-muted">Nenhuma chamada nos últimos 30 dias.</p>}</Card>
-      <Card className="p-5"><p className="mb-3 font-bold">Requisições à API por dia</p>{c.cf_requests_series.length ? <SimpleBars data={c.cf_requests_series.map((d) => ({ label: d.day.slice(5), value: Number(d.value) }))} color="#0f4c5c" /> : <p className="text-sm text-muted">Sem dados.</p>}</Card>
+      <Card className="p-5"><p className="mb-3 font-bold">Requisições à API por dia</p>{c.cf_requests_series.length ? <SimpleBars data={c.cf_requests_series.map((d) => ({ label: d.day.slice(5), value: Number(d.value) }))} color="#2a3bd1" /> : <p className="text-sm text-muted">Sem dados.</p>}</Card>
     </div>
     <div className="grid gap-6 lg:grid-cols-2">
       <Card className="p-5"><p className="mb-3 font-bold">Custo por modelo (mês)</p><div className="overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-xs text-muted"><tr><th className="pb-2">Modelo</th><th>Chamadas</th><th>Entrada</th><th>Saída</th><th className="text-right">Custo</th></tr></thead>

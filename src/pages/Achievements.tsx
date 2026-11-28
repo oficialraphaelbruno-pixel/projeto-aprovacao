@@ -16,7 +16,7 @@ export default function Achievements() {
   const unlocked = g.achievements.filter((a) => a.unlocked_at).length;
   return <div>
     <PageHeader icon={Trophy} title="Conquistas e níveis" description="XP calculado no servidor a cada atividade: questões, revisões, simulados, foco, jogos e missões." />
-    <Card className="mb-6 overflow-hidden"><div className="bg-gradient-to-r from-navy via-petrol to-emerald-800 p-6 text-white">
+    <Card className="mb-6 overflow-hidden"><div className="bg-gradient-to-r from-navy via-petrol to-bb-blue p-6 text-white">
       <div className="flex flex-wrap items-center gap-6"><div className="flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 to-yellow-600 text-3xl font-extrabold text-navy shadow-lg">{lvl.level}</div>
         <div className="min-w-0 flex-1"><p className="text-sm text-white/70">Nível atual</p><p className="text-2xl font-extrabold">{num(lvl.xp_total)} XP</p><Progress value={progress} className="mt-2 bg-white/15" barClassName="from-amber-300 to-yellow-500" /><p className="mt-1 text-xs text-white/60">{num(g.nextLevelXp - lvl.xp_total)} XP para o nível {lvl.level + 1}</p></div>
         <div className="text-center"><p className="text-3xl font-extrabold">🔥 {lvl.streak_days}</p><p className="text-xs text-white/60">sequência (recorde {lvl.best_streak})</p></div></div></div></Card>

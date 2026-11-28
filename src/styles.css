@@ -7,12 +7,16 @@
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  --color-emerald-brand: #10b981;
-  --color-petrol: #0f4c5c;
-  --color-petrol-light: #16697a;
-  --color-navy: #0b1f33;
-  --color-navy-800: #102a43;
-  --color-navy-700: #173653;
+  /* Identidade Banco do Brasil: amarelo #FCFC30 e azul #465EFF */
+  --color-bb-yellow: #fcfc30;
+  --color-bb-yellow-soft: #fdfd8a;
+  --color-bb-blue: #465eff;
+  --color-bb-blue-dark: #2a3bd1;
+  --color-petrol: #2433a6;
+  --color-petrol-light: #3a4ff0;
+  --color-navy: #0b1660;
+  --color-navy-800: #111f7a;
+  --color-navy-700: #1a2a92;
   --color-gold: #c9a227;
   --color-gold-soft: #f3e3a6;
 
@@ -40,30 +44,30 @@
 }
 
 :root {
-  --bg: #f4f7f6;
+  --bg: #f5f6fb;
   --surface: #ffffff;
-  --surface-2: #eef3f2;
-  --border: #dde6e4;
-  --fg: #0b1f33;
-  --muted: #5b6b7a;
-  --primary: #0f766e;
+  --surface-2: #eef0fa;
+  --border: #dde1f2;
+  --fg: #0b1660;
+  --muted: #5b6283;
+  --primary: #465eff;
   --primary-fg: #ffffff;
-  --accent: #10b981;
+  --accent: #465eff;
   --danger: #dc2626;
   --warning: #d97706;
   --success: #059669;
   color-scheme: light;
 }
 .dark {
-  --bg: #071522;
-  --surface: #0d2135;
-  --surface-2: #122a40;
-  --border: #1d3a55;
-  --fg: #e8f0f5;
-  --muted: #93a7b8;
-  --primary: #14b8a6;
-  --primary-fg: #04201c;
-  --accent: #34d399;
+  --bg: #070c33;
+  --surface: #0d1547;
+  --surface-2: #131d5a;
+  --border: #22307a;
+  --fg: #eef0ff;
+  --muted: #a3abd6;
+  --primary: #fcfc30;
+  --primary-fg: #0b1660;
+  --accent: #fcfc30;
   --danger: #f87171;
   --warning: #fbbf24;
   --success: #34d399;
@@ -91,7 +95,7 @@ body { @apply bg-bg text-fg font-sans antialiased; -webkit-tap-highlight-color: 
 .katex { font-size: 1.05em; }
 
 .scrollbar-thin { scrollbar-width: thin; }
-.bg-hero { background: radial-gradient(1200px 400px at 10% -20%, rgb(16 185 129 / 0.25), transparent 60%), radial-gradient(900px 400px at 100% 0%, rgb(15 76 92 / 0.55), transparent 60%), linear-gradient(135deg, #0b1f33, #0f3a4a); }
+.bg-hero { background: radial-gradient(1200px 400px at 10% -20%, rgb(252 252 48 / 0.18), transparent 60%), radial-gradient(900px 400px at 100% 0%, rgb(70 94 255 / 0.55), transparent 60%), linear-gradient(135deg, #0b1660, #2433a6); }
 .card-flip { perspective: 1200px; }
 .card-flip-inner { transition: transform 0.45s cubic-bezier(.2,.7,.2,1); transform-style: preserve-3d; }
 .card-flip-inner.flipped { transform: rotateY(180deg); }

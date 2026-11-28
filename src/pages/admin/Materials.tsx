@@ -80,7 +80,7 @@ export default function Materials() {
       </Card>
       <Card className="p-5 text-sm"><p className="mb-2 flex items-center gap-2 font-bold"><Terminal className="size-4" />Importador local (recomendado para lotes e OCR)</p>
         <p className="text-muted">Processamento pesado fora do Worker, com checkpoints, retomada, deduplicação e OCR opcional:</p>
-        <pre className="mt-3 overflow-x-auto rounded-xl bg-navy p-3 text-xs text-emerald-200">{`npm run import:pdfs -- "C:\\Users\\...\\Apostilas"\nnpm run embed`}</pre>
+        <pre className="mt-3 overflow-x-auto rounded-xl bg-navy p-3 text-xs text-bb-yellow-soft">{`npm run import:pdfs -- "C:\\Users\\...\\Apostilas"\nnpm run embed`}</pre>
         <p className="mt-3 text-xs text-muted">Detalhes em docs/IMPORTAR-PDFS.md.</p></Card>
     </div>
     <h2 className="mb-3 font-bold">Materiais</h2>

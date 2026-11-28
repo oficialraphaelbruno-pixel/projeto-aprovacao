@@ -88,7 +88,7 @@ function MemoryGame({ items, onFinish }: { items: PairItem[]; onFinish: (r: Resu
   };
   return <div><p className="mb-3 text-sm text-muted">Jogadas: {moves} · Pares: {found.size}/{pairs.length}</p>
     <div className="grid grid-cols-4 gap-2 sm:gap-3">{deck.map((c) => { const show = open.includes(c.key) || found.has(c.pid);
-      return <button key={c.key} onClick={() => click(c)} className={cn('flex aspect-[4/3] items-center justify-center rounded-xl border p-2 text-center text-xs font-semibold transition sm:text-sm', show ? 'border-primary bg-primary/5' : 'border-border bg-gradient-to-br from-navy to-petrol text-transparent', found.has(c.pid) && 'border-emerald-500 bg-emerald-500/10')}>
+      return <button key={c.key} onClick={() => click(c)} className={cn('flex aspect-[4/3] items-center justify-center rounded-xl border p-2 text-center text-xs font-semibold transition sm:text-sm', show ? 'border-primary bg-primary/5' : 'border-border bg-gradient-to-br from-navy to-bb-blue-dark text-transparent', found.has(c.pid) && 'border-emerald-500 bg-emerald-500/10')}>
         {show ? c.text : '?'}</button>; })}</div></div>;
 }
 
