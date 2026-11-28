@@ -1,0 +1,5 @@
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+export interface Subject { id: number; slug: string; name: string; block: string; color: string; icon: string; exam_questions: number; weight: number; question_count: number; material_count: number;
+  topics: Array<{ id: number; name: string; slug: string; incidence: number; status: string; attempts: number; correct: number }> }
+export function useSubjects() { return useQuery({ queryKey: ['subjects'], queryFn: () => api<Subject[]>('/subjects'), staleTime: 120_000 }); }

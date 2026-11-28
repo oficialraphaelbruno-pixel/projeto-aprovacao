@@ -1,0 +1,169 @@
+/**
+ * Testes de integração da API (Hono) contra um branch Neon real ("dev"), com JWT EdDSA assinado localmente.
+ * O JWKS remoto é substituído por um JWKS local — o restante (rotas, SQL, regras) roda de verdade.
+ */
+import 'dotenv/config';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { generateKeyPair, exportJWK, SignJWT, createLocalJWKSet } from 'jose';
+import { neonConfig } from '@neondatabase/serverless';
+
+neonConfig.fetchEndpoint = (host) => `https://${host}/sql`;
+const AUTH = 'https://auth.test.local/aprovacao/auth';
+let jwks: ReturnType<typeof createLocalJWKSet>;
+vi.mock('jose', async (orig) => { const m = await orig<typeof import('jose')>(); return { ...m, createRemoteJWKSet: () => (h: never, t: never) => jwks(h, t) }; });
+
+const DB = process.env.TEST_DATABASE_URL;
+const run = DB ? describe : describe.skip;
+let app: typeof import('../worker/index').default;
+let token = ''; let token2 = '';
+const env = { DATABASE_URL: DB!, NEON_AUTH_URL: AUTH, ASSETS: {} as Fetcher };
+const waits: Promise<unknown>[] = [];
+const ctx = { waitUntil: (p: Promise<unknown>) => { waits.push(p); }, passThroughOnException() {}, props: {} } as unknown as ExecutionContext;
+const call2 = <T = Record<string, unknown>>(m: string, p: string, b?: unknown) => call<T>(m, p, b);
+async function call<T = Record<string, unknown>>(method: string, path: string, body?: unknown, tk = token): Promise<{ status: number; json: T }> {
+  const res = await app.fetch(new Request(`http://localhost/api${path}`, { method, headers: { authorization: `Bearer ${tk}`, 'content-type': 'application/json', origin: 'http://localhost' }, body: body ? JSON.stringify(body) : undefined }), env, ctx);
+  const text = await res.text();
+  return { status: res.status, json: (text ? JSON.parse(text) : null) as T };
+}
+
+run('API (integração com Neon dev)', () => {
+  beforeAll(async () => {
+    const { publicKey, privateKey } = await generateKeyPair('EdDSA', { crv: 'Ed25519' });
+    const jwk = { ...(await exportJWK(publicKey)), kid: 'test', alg: 'EdDSA' };
+    jwks = createLocalJWKSet({ keys: [jwk] });
+    const sign = (sub: string, email: string) => new SignJWT({ email, name: 'Teste' }).setProtectedHeader({ alg: 'EdDSA', kid: 'test' }).setSubject(sub).setIssuer('https://auth.test.local').setAudience('https://auth.test.local').setIssuedAt().setExpirationTime('10m').sign(privateKey);
+    token = await sign('test-user-e2e', 'e2e@projeto-aprovacao.test');
+    token2 = await sign('test-user-other', 'other@projeto-aprovacao.test');
+    app = (await import('../worker/index')).default;
+  });
+
+  it('rejeita requisição sem token e token inválido', async () => {
+    expect((await call('GET', '/me', undefined, '')).status).toBe(401);
+    expect((await call('GET', '/me', undefined, 'abc.def.ghi')).status).toBe(401);
+  });
+  it('health', async () => { const r = await call('GET', '/health'); expect(r.status).toBe(200); expect(r.json.db).toBe(true); });
+  it('dashboard agrega indicadores e missões', async () => {
+    const r = await call<{ missions: unknown[]; subjects: unknown[]; readiness: { index: number } }>('GET', '/dashboard');
+    expect(r.status).toBe(200); expect(r.json.subjects.length).toBe(8); expect(r.json.missions.length).toBe(8); expect(r.json.readiness.index).toBeGreaterThanOrEqual(0);
+  });
+  it('frase do dia rotaciona entre 50 frases', async () => {
+    const a = await call<{ id: number; total: number }>('GET', '/quotes/today'); const b = await call<{ id: number }>('GET', '/quotes/today?offset=1');
+    expect(a.json.total).toBe(50); expect(a.json.id).not.toBe(b.json.id);
+  });
+  it('perfil e metas "Por que eu quero passar?" persistem', async () => {
+    expect((await call('PUT', '/me', { displayName: 'E2E', examDate: '2027-06-01', dailyMinutes: 90 })).status).toBe(200);
+    const g = await call<{ id: number }>('POST', '/goals', { kind: 'financial', title: 'Reserva de emergência', targetValue: 30000 });
+    expect(g.status).toBe(201);
+    const list = await call<Array<{ id: number }>>('GET', '/goals'); expect(list.json.some((x) => x.id === g.json.id)).toBe(true);
+    // isolamento: outro usuário não vê nem altera
+    expect((await call<unknown[]>('GET', '/goals', undefined, token2)).json.some((x) => (x as { id: number }).id === g.json.id)).toBe(false);
+    expect((await call('PUT', `/goals/${g.json.id}`, { achieved: true }, token2)).status).toBe(404);
+    await call('DELETE', `/goals/${g.json.id}`);
+  });
+  it('flashcards: cria baralho, deduplica, revisa com FSRS e gera XP', async () => {
+    const d = await call<{ deckId: number; added: number }>('POST', '/decks', { title: 'SFN (teste)', subjectSlug: 'conhecimentos-bancarios', cards: [{ front: 'Quem preside o CMN?', back: 'Ministro da Fazenda' }, { front: 'Quem preside o CMN?', back: 'Ministro da Fazenda' }, { front: 'Quem define a Selic?', back: 'Copom' }] });
+    expect(d.status).toBe(201); expect(d.json.added).toBe(2);
+    const q = await call<{ cards: Array<{ id: number; intervals: Record<string, number> }> }>('GET', `/review/queue?deck=${d.json.deckId}`);
+    expect(q.json.cards.length).toBe(2); expect(q.json.cards[0].intervals['4']).toBeGreaterThan(q.json.cards[0].intervals['1']);
+    const r = await call<{ next: { reps: number }; activity: { xpTotal: number } }>('POST', `/cards/${q.json.cards[0].id}/review`, { rating: 3 });
+    expect(r.status).toBe(200); expect(r.json.next.reps).toBe(1); expect(r.json.activity.xpTotal).toBeGreaterThan(0);
+    expect((await call('POST', `/cards/${q.json.cards[0].id}/review`, { rating: 3 }, token2)).status).toBe(404);
+    await call('DELETE', `/decks/${d.json.deckId}`);
+  });
+  it('questões: resposta corrigida no servidor, erro vai ao caderno e simulado é corrigido', async () => {
+    const { createDb } = await import('../worker/lib/db');
+    const { sql } = await import('drizzle-orm');
+    const db = createDb(DB!);
+    const subj = (await db.execute(sql`select id from subjects where slug = 'conhecimentos-bancarios'`)).rows[0] as { id: number };
+    const ids: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      const q = await db.execute(sql`insert into questions (subject_id, origin, statement, content_hash) values (${subj.id}, 'manual', ${`[TESTE] Questão ${i}`}, ${`test-hash-${i}-${Date.now()}`}) returning id`);
+      const id = Number((q.rows[0] as { id: number }).id); ids.push(id);
+      await db.execute(sql`insert into question_options (question_id, label, text) values (${id}, 'A', 'Certa'), (${id}, 'B', 'Errada'), (${id}, 'C', 'Errada 2'), (${id}, 'D', 'Errada 3')`);
+      await db.execute(sql`insert into answer_keys (question_id, correct_label, is_final) values (${id}, 'A', true)`);
+    }
+    const wrong = await call<{ isCorrect: boolean; correctLabel: string }>('POST', `/questions/${ids[0]}/answer`, { label: 'B', timeMs: 5000 });
+    expect(wrong.json.isCorrect).toBe(false); expect(wrong.json.correctLabel).toBe('A');
+    const errs = await call<Array<{ question_id: number }>>('GET', '/errors'); expect(errs.json.some((e) => e.question_id === ids[0])).toBe(true);
+    const right = await call<{ isCorrect: boolean }>('POST', `/questions/${ids[1]}/answer`, { label: 'A' }); expect(right.json.isCorrect).toBe(true);
+
+    const sim = await call<{ id: number; questionCount: number }>('POST', '/simulations', { source: 'errors', count: 10 });
+    expect(sim.status).toBe(201); expect(sim.json.questionCount).toBeGreaterThanOrEqual(1);
+    const run = await call<{ session: { id: number }; questions: Array<{ id: number; options: unknown[] } & Record<string, unknown>> }>('POST', `/simulations/${sim.json.id}/start`);
+    expect(run.json.questions[0]).not.toHaveProperty('correct_label'); // gabarito não vaza durante a prova
+    for (const q of run.json.questions) await call('PUT', `/simulation-sessions/${run.json.session.id}/answers/${q.id}`, { label: 'A' });
+    const fin = await call<{ correct: number; score: number }>('POST', `/simulation-sessions/${run.json.session.id}/finish`);
+    expect(fin.status).toBe(200); expect(fin.json.correct).toBe(run.json.questions.length); expect(fin.json.score).toBe(100);
+    expect((await call('PUT', `/simulation-sessions/${run.json.session.id}/answers/${ids[0]}`, { label: 'B' })).status).toBe(400); // sessão encerrada
+    await db.execute(sql`delete from questions where id = any(${`{${ids.join(',')}}`}::int[])`);
+  });
+  it('jogos: conteúdo do banco e resultado validado', async () => {
+    const c = await call<{ items: Array<{ id: number }> }>('GET', '/games/desafio-das-siglas/content?n=5'); expect(c.json.items.length).toBe(5);
+    const s = await call<{ sessionId: number; best: number }>('POST', '/games/desafio-das-siglas/sessions', { score: 300, correct: 2, wrong: 1, maxStreak: 2, durationSeconds: 30, results: c.json.items.slice(0, 3).map((x, i) => ({ gameQuestionId: x.id, refType: 'game', correct: i < 2 })) });
+    expect(s.status).toBe(200); expect(s.json.best).toBeGreaterThanOrEqual(300);
+  });
+  it('planejamento: sessão guiada e plano/ciclo algorítmicos', async () => {
+    const g = await call<{ blocks: Array<{ minutes: number }> }>('POST', '/study-sessions/guided', { minutes: 30 });
+    expect(g.status).toBe(201); expect(g.json.blocks.reduce((s, b) => s + b.minutes, 0)).toBeLessThanOrEqual(30);
+    const p = await call<{ cycle: Array<{ minutes: number }> }>('POST', '/plans', { weeklyHours: 10 }); expect(p.json.cycle.length).toBe(8);
+  });
+  it('IA: sem chave retorna 503 controlado; resto da plataforma segue funcionando', async () => {
+    const r = await call<{ code: string }>('POST', '/ai/generate/summary', { topic: 'Copom' }); expect([402, 503]).toContain(r.status);
+    expect((await call('GET', '/glossary')).status).toBe(200);
+  });
+  it('smoke: todas as rotas GET respondem 200 (usuário admin)', async () => {
+    const routes = ['/me', '/subjects', '/glossary', '/formulas', '/exams', '/news', '/bank-xray', '/questions?page=1', '/questions?status=erradas', '/simulations', '/errors', '/error-categories', '/decks',
+      '/review/queue', '/review/calendar', '/plans/active', '/study-sessions', '/study-goals', '/analytics?dias=30', '/gamification', '/games', '/games/memoria-bancaria/content', '/games/quiz-relampago/content',
+      '/games/escada-da-aprovacao/content', '/games/quem-faz-o-que/content', '/notes', '/summaries', '/mindmaps', '/essays', '/library', '/ai/conversations', '/ai/budget',
+      '/admin/costs', '/admin/ai-settings', '/admin/jobs', '/admin/audit', '/admin/errors', '/admin/export'];
+    const failed: string[] = [];
+    for (const r of routes) { const res = await call('GET', r); if (res.status !== 200) failed.push(`${r} → ${res.status} ${JSON.stringify(res.json).slice(0, 120)}`); }
+    expect(failed).toEqual([]);
+  });
+  it('orçamento da IA: reserva atômica, bloqueio ao exceder e liquidação', async () => {
+    const { createDb } = await import('../worker/lib/db');
+    const { reserve, settleAndLog, budgetStatus } = await import('../worker/lib/budget');
+    const { sql } = await import('drizzle-orm');
+    const db = createDb(DB!);
+    const { monthBR } = await import('../worker/lib/dates');
+    await db.execute(sql`delete from ai_budget_ledger where month = ${monthBR()}`);
+    const cfg = { aiEnabled: true, monthlyBudgetBrl: 1, usdBrlRate: 5, chatModel: 'm', cheapModel: 'm', embeddingModel: 'e', maxOutputTokens: 100, prices: {} };
+    const r1 = await reserve(db, cfg, 0.6);
+    await expect(reserve(db, cfg, 0.6)).rejects.toMatchObject({ status: 402 }); // 0.6 + 0.6 > 1
+    await settleAndLog(db, r1, { userId: null, feature: 'test', model: 'm', inputTokens: 10, cachedTokens: 0, outputTokens: 5, usd: 0.02, brl: 0.1, status: 'ok' });
+    const st = await budgetStatus(db);
+    expect(st.spentBrl).toBeCloseTo(0.1, 4); expect(st.reservedBrl).toBeCloseTo(0, 4);
+    const r2 = await reserve(db, cfg, 0.6); // agora cabe: 0.1 + 0.6 <= 1
+    await settleAndLog(db, r2, { userId: null, feature: 'test', model: 'm', inputTokens: 0, cachedTokens: 0, outputTokens: 0, usd: 0, brl: 0, status: 'error' });
+    await expect(reserve(db, { ...cfg, aiEnabled: false }, 0.01)).rejects.toMatchObject({ status: 503 });
+    await db.execute(sql`delete from ai_budget_ledger where month = ${monthBR()}`);
+    await db.execute(sql`delete from ai_usage_logs where feature = 'test'`);
+  });
+  it('Mentor IA: streaming SSE + function calling executa ação real (OpenAI simulada)', async () => {
+    const realFetch = globalThis.fetch; let call = 0; const bodies: Array<Record<string, unknown>> = [];
+    const sse = (events: unknown[]) => new Response(events.map((e) => `event: x\ndata: ${JSON.stringify(e)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.startsWith('https://api.openai.com/')) return realFetch(input, init);
+      bodies.push(JSON.parse(String(init?.body))); call++;
+      const usage = { input_tokens: 1200, output_tokens: 80, input_tokens_details: { cached_tokens: 0 } };
+      if (call === 1) return sse([{ type: 'response.output_item.done', item: { type: 'function_call', call_id: 'c1', name: 'createStudySession', arguments: '{"minutes":30}' } }, { type: 'response.completed', response: { usage } }]);
+      return sse([{ type: 'response.output_text.delta', delta: 'Montei sua sessão ' }, { type: 'response.output_text.delta', delta: 'de 30 minutos.' }, { type: 'response.completed', response: { usage } }]);
+    }) as typeof fetch;
+    try {
+      const res = await app.fetch(new Request('http://localhost/api/ai/chat', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', origin: 'http://localhost' }, body: JSON.stringify({ message: 'Tenho 30 minutos para estudar hoje.' }) }), { ...env, OPENAI_API_KEY: 'sk-test' }, ctx);
+      const text = await res.text();
+      expect(res.status).toBe(200);
+      expect(text).toContain('event: tool'); expect(text).toContain('"status":"ok"'); expect(text).toContain('Montei sua sess'); expect(text).toContain('event: done');
+      expect(bodies[0].store).toBe(false); expect((bodies[0].tools as unknown[]).length).toBe(20);
+      expect(JSON.stringify(bodies[1].input)).toContain('function_call_output');
+      const conv = JSON.parse(text.split('event: meta')[1].split('data: ')[1].split('\n')[0]).conversationId;
+      const saved = await call2('GET', `/ai/conversations/${conv}`);
+      expect(JSON.stringify(saved.json)).toContain('Montei sua sessão de 30 minutos.');
+      const sessions = await call2<Array<{ kind: string; plan: { createdBy: string } }>>('GET', '/study-sessions');
+      expect(sessions.json.some((s) => s.kind === 'guided' && s.plan.createdBy === 'ai')).toBe(true);
+    } finally { globalThis.fetch = realFetch; }
+  });
+  it('admin: usuário comum não acessa', async () => { expect((await call('GET', '/admin/costs', undefined, token2)).status).toBe(403); });
+  it('validação: rejeita payload inválido', async () => { expect((await call('POST', '/decks', { title: '' })).status).toBe(400); });
+});

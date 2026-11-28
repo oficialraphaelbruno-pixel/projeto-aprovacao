@@ -1,0 +1,60 @@
+/** Conteúdo autoral dos jogos (não são questões oficiais). Respostas conferidas com a legislação/normas públicas do SFN. */
+
+export const WHO_DOES_WHAT: Array<{ prompt: string; answer: string; explanation: string }> = [
+  { prompt: 'Fixa a meta de inflação do país.', answer: 'CMN', explanation: 'O CMN fixa a meta; o BCB executa a política para cumpri-la.' },
+  { prompt: 'Define a meta da taxa Selic.', answer: 'Copom', explanation: 'O Copom, do Banco Central, define a meta da Selic em reuniões periódicas.' },
+  { prompt: 'Emite papel-moeda e moeda metálica.', answer: 'BCB', explanation: 'A emissão é competência exclusiva da União, exercida pelo Banco Central.' },
+  { prompt: 'Fiscaliza o mercado de valores mobiliários e protege os investidores.', answer: 'CVM', explanation: 'A CVM normatiza e fiscaliza o mercado de valores mobiliários.' },
+  { prompt: 'Fiscaliza seguradoras, capitalização e previdência aberta.', answer: 'SUSEP', explanation: 'A SUSEP executa a política do CNSP.' },
+  { prompt: 'Fiscaliza os fundos de pensão (previdência fechada).', answer: 'PREVIC', explanation: 'A PREVIC fiscaliza as entidades fechadas de previdência complementar.' },
+  { prompt: 'Autoriza o funcionamento de instituições financeiras.', answer: 'BCB', explanation: 'O Banco Central concede autorizações de funcionamento.' },
+  { prompt: 'Regula a constituição e o funcionamento das instituições financeiras (edita normas).', answer: 'CMN', explanation: 'O CMN é o órgão normativo; suas decisões são publicadas como Resoluções CMN.' },
+  { prompt: 'Recebe comunicações de operações suspeitas de lavagem de dinheiro.', answer: 'COAF', explanation: 'O COAF é a unidade de inteligência financeira brasileira.' },
+  { prompt: 'Executa operações de redesconto e de mercado aberto.', answer: 'BCB', explanation: 'São instrumentos de política monetária executados pelo BCB.' },
+  { prompt: 'Administra as reservas internacionais do país.', answer: 'BCB', explanation: 'O Banco Central administra as reservas internacionais.' },
+  { prompt: 'Garante depósitos e investimentos em caso de quebra de instituição associada, até o limite vigente.', answer: 'FGC', explanation: 'O FGC é uma entidade privada mantida pelas instituições associadas.' },
+  { prompt: 'Aprova o regulamento das operações de seguros privados.', answer: 'CNSP', explanation: 'O CNSP é o órgão normativo do mercado de seguros.' },
+  { prompt: 'Administra a bolsa de valores brasileira.', answer: 'B3', explanation: 'A B3 é a infraestrutura de mercado que administra a bolsa.' },
+];
+export const WHO_OPTIONS = ['CMN', 'BCB', 'Copom', 'CVM', 'SUSEP', 'PREVIC', 'COAF', 'FGC', 'CNSP', 'B3'];
+
+export const TRUE_FALSE: Array<{ statement: string; answer: boolean; explanation: string; trap?: boolean }> = [
+  { statement: 'O Conselho Monetário Nacional é presidido pelo Presidente do Banco Central.', answer: false, trap: true, explanation: 'O CMN é presidido pelo Ministro da Fazenda.' },
+  { statement: 'O Copom define a meta da taxa Selic.', answer: true, explanation: 'Essa é a principal atribuição do Copom.' },
+  { statement: 'A CVM é responsável por fiscalizar as seguradoras.', answer: false, trap: true, explanation: 'Seguradoras são fiscalizadas pela SUSEP; a CVM cuida dos valores mobiliários.' },
+  { statement: 'Rendimentos de LCI e LCA para pessoa física são isentos de Imposto de Renda.', answer: true, explanation: 'A isenção vale para pessoas físicas.' },
+  { statement: 'O RDB pode ser negociado livremente no mercado secundário.', answer: false, trap: true, explanation: 'O RDB é intransferível e inegociável; o CDB é que pode ser transferido.' },
+  { statement: 'Aumentar o depósito compulsório tende a reduzir a oferta de crédito.', answer: true, explanation: 'Mais recursos recolhidos ao BCB significam menos dinheiro para emprestar.' },
+  { statement: 'No Sistema de Amortização Constante, as prestações são constantes.', answer: false, trap: true, explanation: 'No SAC, as amortizações são constantes e as prestações são decrescentes; na Price, as prestações é que são constantes.' },
+  { statement: 'Na Tabela Price, a parcela de amortização cresce ao longo do tempo.', answer: true, explanation: 'Como a prestação é fixa e os juros caem, a amortização cresce.' },
+  { statement: 'As fases da lavagem de dinheiro são colocação, ocultação e integração.', answer: true, explanation: 'Essas são as três fases clássicas.' },
+  { statement: 'Ações preferenciais conferem, como regra, direito a voto.', answer: false, trap: true, explanation: 'Ações ordinárias conferem voto; as preferenciais têm prioridade nos dividendos.' },
+  { statement: 'No mercado primário, os recursos da venda dos títulos vão para a empresa emissora.', answer: true, explanation: 'No secundário, os recursos ficam entre os investidores.' },
+  { statement: 'O FGC é uma autarquia federal vinculada ao Banco Central.', answer: false, trap: true, explanation: 'O FGC é uma entidade privada sem fins lucrativos.' },
+  { statement: 'O Pix funciona 24 horas por dia, inclusive em feriados.', answer: true, explanation: 'É um arranjo de pagamentos instantâneos disponível todos os dias.' },
+  { statement: 'Open Finance permite que instituições acessem os dados do cliente sem o consentimento dele.', answer: false, trap: true, explanation: 'O compartilhamento depende de consentimento do cliente.' },
+  { statement: 'A LGPD considera dado biométrico como dado pessoal sensível.', answer: true, explanation: 'Art. 5º, II, da LGPD.' },
+  { statement: 'O Código de Defesa do Consumidor não se aplica às instituições financeiras.', answer: false, trap: true, explanation: 'A Súmula 297 do STJ afirma que o CDC se aplica às instituições financeiras.' },
+  { statement: 'Backup diferencial copia os arquivos alterados desde o último backup completo.', answer: true, explanation: 'O incremental considera o último backup de qualquer tipo.' },
+  { statement: 'Um worm precisa ser anexado a um arquivo hospedeiro para se propagar.', answer: false, trap: true, explanation: 'Quem precisa de hospedeiro é o vírus; o worm se propaga sozinho.' },
+  { statement: 'Ransomware criptografa os dados da vítima e exige resgate.', answer: true, explanation: 'Essa é a característica central do ransomware.' },
+  { statement: 'Em juros compostos, o montante cresce de forma linear com o tempo.', answer: false, trap: true, explanation: 'Cresce de forma exponencial; o crescimento linear é característico dos juros simples.' },
+  { statement: 'Uma taxa de 1% ao mês é equivalente, em juros compostos, a exatamente 12% ao ano.', answer: false, trap: true, explanation: '1% a.m. composto equivale a cerca de 12,68% a.a.; 12% a.a. é a taxa proporcional.' },
+  { statement: 'O VPL positivo indica que o projeto remunera acima da taxa mínima de atratividade.', answer: true, explanation: 'VPL > 0 significa ganho acima da TMA.' },
+  { statement: 'O Banco Central é o emprestador de última instância do sistema bancário.', answer: true, explanation: 'Por meio do redesconto.' },
+  { statement: 'O consórcio é fiscalizado pela SUSEP.', answer: false, trap: true, explanation: 'Administradoras de consórcio são fiscalizadas pelo Banco Central.' },
+  { statement: 'O correspondente bancário atua em nome da instituição financeira contratante.', answer: true, explanation: 'Ele presta serviços em nome do banco contratante, conforme norma do CMN.' },
+];
+
+export const AGENCY_SCENARIOS: Array<{ prompt: string; answer: string; options: string[]; explanation: string }> = [
+  { prompt: 'Dona Marta, aposentada, quer guardar uma reserva de emergência com liquidez diária e baixo risco.', answer: 'CDB com liquidez diária ou poupança', options: ['CDB com liquidez diária ou poupança', 'Ações de small caps', 'Título de capitalização', 'Fundo cambial'], explanation: 'Reserva de emergência pede liquidez e baixo risco.' },
+  { prompt: 'Uma loja precisa de caixa por 10 dias para pagar fornecedores até receber de clientes.', answer: 'Hot money ou capital de giro', options: ['Hot money ou capital de giro', 'Financiamento imobiliário', 'Consórcio de veículos', 'Previdência privada'], explanation: 'Necessidade de curtíssimo prazo.' },
+  { prompt: 'Um empresário tem duplicatas a receber em 60 dias e quer o dinheiro agora.', answer: 'Desconto de duplicatas', options: ['Desconto de duplicatas', 'LCI', 'Seguro de vida', 'Cartão pré-pago'], explanation: 'O desconto antecipa recebíveis.' },
+  { prompt: 'Um casal jovem quer comprar um carro daqui a 2 anos, sem pagar juros, e não tem pressa.', answer: 'Consórcio', options: ['Consórcio', 'Cheque especial', 'Crédito rotativo do cartão', 'Hot money'], explanation: 'O consórcio é autofinanciamento sem juros (há taxa de administração).' },
+  { prompt: 'Um cliente pessoa física quer renda fixa isenta de IR com garantia do FGC.', answer: 'LCI ou LCA', options: ['LCI ou LCA', 'Debêntures comuns', 'CDB', 'Ações preferenciais'], explanation: 'LCI e LCA são isentas de IR para pessoa física e cobertas pelo FGC.' },
+  { prompt: 'Uma empresa precisa garantir a um órgão público que cumprirá um contrato.', answer: 'Fiança bancária', options: ['Fiança bancária', 'Poupança', 'Capitalização', 'Leasing operacional'], explanation: 'O banco garante a obrigação do cliente perante terceiros.' },
+  { prompt: 'Um cliente quer usar uma máquina industrial pagando contraprestações, com opção de compra no final.', answer: 'Leasing financeiro', options: ['Leasing financeiro', 'Consórcio imobiliário', 'Fundo DI', 'Câmbio turismo'], explanation: 'Leasing com opção de compra ao fim do contrato.' },
+  { prompt: 'Um cliente vai viajar para a Europa e quer levar moeda estrangeira.', answer: 'Câmbio turismo', options: ['Câmbio turismo', 'CDB pré-fixado', 'Previdência VGBL', 'Desconto de cheques'], explanation: 'Operação de câmbio para viagem.' },
+  { prompt: 'Um cliente quer planejar a aposentadoria e declara IR pelo modelo completo.', answer: 'Previdência PGBL', options: ['Previdência PGBL', 'VGBL', 'Poupança', 'Título de capitalização'], explanation: 'O PGBL permite deduzir contribuições até o limite legal no modelo completo do IR.' },
+  { prompt: 'O cliente reclamou no SAC, não teve solução e quer recorrer a outra instância na instituição.', answer: 'Ouvidoria', options: ['Ouvidoria', 'COAF', 'CVM', 'Copom'], explanation: 'A ouvidoria é a última instância interna para demandas não resolvidas.' },
+];

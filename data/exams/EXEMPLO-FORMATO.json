@@ -1,0 +1,28 @@
+{
+  "_comentario": "ARQUIVO DE EXEMPLO DE FORMATO — o conteúdo abaixo é fictício e NÃO deve ser importado. Transcreva cadernos e gabaritos DEFINITIVOS oficiais.",
+  "exam": "bb-2023-escriturario",
+  "position": "Escriturário – Agente Comercial",
+  "paper": {
+    "title": "BB 2023 — Escriturário Agente Comercial — Caderno X",
+    "year": 2023,
+    "bookletVersion": "Caderno X",
+    "durationMinutes": 300,
+    "sourceUrl": "https://exemplo.invalid/caderno.pdf",
+    "answerKeyUrl": "https://exemplo.invalid/gabarito-definitivo.pdf",
+    "licenseNote": "Uso pessoal de estudo; reprodução sujeita às condições da banca.",
+    "scoring": { "basicos_peso": 1, "especificos_peso": 1.5 }
+  },
+  "questions": [
+    {
+      "number": 1,
+      "subject": "lingua-portuguesa",
+      "topic": "Compreensão e interpretação de textos",
+      "sharedText": "(texto-base compartilhado por várias questões, opcional)",
+      "statement": "EXEMPLO FICTÍCIO DE ENUNCIADO",
+      "options": { "A": "...", "B": "...", "C": "...", "D": "...", "E": "..." },
+      "answer": "C",
+      "annulled": false,
+      "changedFrom": null
+    }
+  ]
+}

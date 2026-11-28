@@ -1,0 +1,54 @@
+# PROGRESS — estado real (atualizado em 28/11/2026)
+
+Legenda: ✅ implementado e testado · 🟡 implementado, validação parcial · ⛔ bloqueado (depende de acesso/credencial) · ⏳ pendente
+
+## Fase 1 — Infraestrutura
+| Item | Status | Evidência / observação |
+|---|---|---|
+| Neon: projeto `projeto-aprovacao-db` (sa-east-1), PG17, pgvector, pg_trgm | ✅ | criado via MCP; independente dos demais projetos |
+| Branches `production` e `dev` | ✅ | `dev` usado nos testes de integração |
+| Migrations versionadas + seed idempotente | ✅ | `database/migrations/0000_init.sql`; seed nos dois branches |
+| Neon Managed Better Auth, cadastro público desativado | ✅ | proxy testado contra o provedor real (401/429/rotas bloqueadas) |
+| Cloudflare: `wrangler.jsonc`, Static Assets, rate limiting, observability | 🟡 | `wrangler deploy --dry-run` OK (~310 KB gzip). **Deploy ⛔**: token sem permissão de Workers |
+| GitHub: repositório privado + CI | ⛔ | token do GitHub da sessão inválido; repositório git local com commits; CI em `.github/workflows/ci.yml` |
+| Workers Builds (deploy automático) | ⛔ | requer repositório no GitHub + conexão no dashboard |
+| Identidade visual (cores, logo, ícones PWA, claro/escuro) | ✅ | screenshots desktop/mobile validados |
+
+## Fase 2 — Base educacional
+| Item | Status | Observação |
+|---|---|---|
+| Disciplinas e conteúdo programático (8 disciplinas, 88 tópicos) | ✅ | edital BB 2023 — conferir com o próximo edital |
+| Biblioteca (lista, busca textual, leitor por página) | ✅ | testado com PDF sintético no branch dev |
+| Importador local de PDFs (hash, dedupe, checkpoint, OCR opcional, classificação) | ✅ | testado: importação + reexecução ignorando duplicado |
+| Upload pela interface (pdf.js no navegador) + tarefas | 🟡 | UI e endpoints prontos; não testado com PDF real no navegador |
+| Apostilas do usuário (18 PDFs) | ⛔ | arquivos estão no computador do usuário; sessão em nuvem sem acesso |
+| Pesquisa vetorial (pgvector HNSW) + fusão RRF | 🟡 | implementada; ativa quando houver embeddings + chave OpenAI |
+| Importador de provas oficiais (validação automática + manual) | ✅ | script e formato prontos; validações testadas por tipo |
+| Provas anteriores BB/Caixa importadas | ⛔ | 0 questões oficiais: sem acesso à internet para obter os cadernos nesta sessão; nada foi inventado |
+
+## Fase 3 — Inteligência artificial
+| Item | Status | Observação |
+|---|---|---|
+| Cliente Responses API (streaming, function calling, structured outputs), embeddings | 🟡 | testado com OpenAI simulada; **não testado com a API real** (sem chave) |
+| Mentor IA (RAG + memória educacional + 20 ferramentas com ações reais) | 🟡 | teste de integração: ferramenta `createStudySession` executada e persistida via SSE |
+| Chatbot flutuante + página do Mentor + histórico | ✅ | UI validada; erro controlado sem chave |
+| Geração de flashcards, questões (marcadas IA), resumos, mapas, explicações, correção de redação | 🟡 | código + cache; depende da chave para validação real |
+| Orçamento mensal (reserva atômica, bloqueio, liquidação) | ✅ | teste de integração dedicado |
+
+## Fase 4 — Aprendizagem ativa
+Banco de questões (filtros, favoritos, anotações, correção no servidor) ✅ · Simulados (completo BB, adaptativo, erros, mini, personalizado, oficial) ✅ ·
+Caderno de erros (categorias, notas, simulado dos erros) ✅ · Revisão FSRS unificada + calendário ✅ · Flashcards CRUD ✅ · Planejamento/ciclo/sessão guiada ✅ ·
+Metas ✅ · Central de fórmulas + 5 calculadoras ✅ (Price conferido: R$ 100 mil, 1% a.m., 12× = R$ 8.884,88).
+
+## Fase 5 — Gamificação
+XP no servidor, níveis, sequência, 13 conquistas, missões diárias/semanais ✅ · 12 jogos jogáveis com resultados salvos e erros → revisão ✅ (fluxo completo testado em 1 jogo; todos renderizam).
+
+## Fase 6 — Módulos avançados
+Mapas mentais 🟡 (IA) · Redação 🟡 (IA) · Glossário (79 termos) ✅ · Atualidades ✅ (cadastro manual com fonte; vazio até o primeiro registro) ·
+Analytics + Índice de preparação ✅ · Raio-X da banca ✅ (aguarda questões oficiais) · Central de Consumo e Custos + alertas 50/70/85/95% ✅ · Pomodoro/modo foco ✅ · PWA ✅.
+
+## Fase 7 — Validação
+- Testes: 27 automatizados (unitários + integração com Neon dev + proxy de auth real + Mentor com OpenAI simulada) — todos passando.
+- Playwright: 27 rotas renderizadas sem erros de console (desktop) + 3 no iPhone 13; fluxos de jogo, revisão, Pomodoro, calculadora, chat e busca.
+- Runtime real do Cloudflare (workerd): ⏳ após o deploy (bundle validado com dry-run).
+- Deploy de produção: ⛔ (ver DEPLOYMENT.md).

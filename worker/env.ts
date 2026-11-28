@@ -1,0 +1,19 @@
+import type { Db } from './lib/db';
+
+export interface Env {
+  ASSETS: Fetcher;
+  DATABASE_URL: string;
+  OPENAI_API_KEY?: string;
+  NEON_AUTH_URL: string; // https://<ep>.neonauth.<region>.aws.neon.tech/<db>/auth
+  ADMIN_EMAILS?: string; // e-mails com papel admin, separados por vírgula
+  APP_ORIGIN?: string;
+  API_LIMITER?: RateLimit;
+  AUTH_LIMITER?: RateLimit;
+  AI_LIMITER?: RateLimit;
+}
+
+export interface RateLimit { limit(opts: { key: string }): Promise<{ success: boolean }> }
+
+export interface AuthUser { id: string; email: string; name: string | null; role: 'student' | 'admin' }
+
+export type AppEnv = { Bindings: Env; Variables: { user: AuthUser; db: Db; requestId: string } };

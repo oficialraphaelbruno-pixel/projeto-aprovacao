@@ -1,0 +1,150 @@
+/** Mentor IA: chat em streaming (SSE) com RAG, memória educacional estruturada e ferramentas que executam ações reais. */
+import { Hono } from 'hono';
+import { streamSSE } from 'hono/streaming';
+import { z } from 'zod';
+import { sql } from 'drizzle-orm';
+import type { AppEnv } from '../env';
+import { streamTurn, type InputItem, type CallCtx } from '../lib/openai';
+import { TOOL_SPECS, runTool } from '../lib/tools';
+import { searchMaterials, formatContext, toReferences } from '../lib/rag';
+import { GUARDRAIL } from '../lib/generate';
+import * as gen from '../lib/generate';
+import { budgetStatus } from '../lib/budget';
+import { getPendingReviews, getWeakTopics } from '../lib/services';
+import { HttpError, notFound } from '../lib/errors';
+
+export const ai = new Hono<AppEnv>();
+
+const ACTION_INTENT = /\b(crie|cria|gere|gera|monte|monta|fa[cç]a|agende|adicione|tenho \d+|simulado|plano|cronograma|flashcards?|mapa mental|resum|corrija|minhas? (estat|desempenho|revis|erros))/i;
+
+async function limit(c: { env: AppEnv['Bindings'] }, userId: string) {
+  if (c.env.AI_LIMITER) { const { success } = await c.env.AI_LIMITER.limit({ key: `ai:${userId}` }); if (!success) throw new HttpError(429, 'Muitas solicitações à IA em sequência. Aguarde um instante.', 'rate_limited'); }
+}
+
+/** Memória educacional compacta (~600 tokens): dados estruturados em vez do histórico inteiro. */
+async function studentMemory(db: AppEnv['Variables']['db'], userId: string) {
+  const r = await db.execute(sql`select
+    (select row_to_json(p) from (select display_name, exam_date, daily_minutes from profiles where user_id = ${userId}) p) profile,
+    (select row_to_json(l) from (select level, xp_total, streak_days from user_levels where user_id = ${userId}) l) level,
+    (select coalesce(json_agg(x), '[]'::json) from (select s.name, sp.attempts, round(sp.correct::numeric / nullif(sp.attempts, 0) * 100) pct from subject_performance sp join subjects s on s.id = sp.subject_id where sp.user_id = ${userId}) x) subjects,
+    (select coalesce(json_agg(g.title), '[]'::json) from user_goals g where g.user_id = ${userId} and g.achieved_at is null) goals,
+    (select coalesce(json_agg(x), '[]'::json) from (select sim.title, round(sr.score) score from simulation_results sr join simulation_sessions ss on ss.id = sr.session_id join simulations sim on sim.id = ss.simulation_id where ss.user_id = ${userId} order by ss.finished_at desc limit 3) x) last_simulations,
+    (select coalesce(sum(minutes), 0) from study_statistics where user_id = ${userId} and day > current_date - 7) minutes_7d`);
+  const [pending, weak] = await Promise.all([getPendingReviews(db, userId), getWeakTopics(db, userId, 5)]);
+  const { decks: _d, ...pend } = pending;
+  return JSON.stringify({ ...(r.rows[0] as object), pendentes: pend, topicos_fracos: (weak.weakTopics as Array<{ topic: string; subject: string; accuracy: number }>).map((w) => `${w.subject} › ${w.topic} (${Math.round(Number(w.accuracy) * 100)}%)`), nao_praticadas: (weak.notPracticedSubjects as Array<{ subject: string }>).map((s) => s.subject) });
+}
+
+const INSTRUCTIONS = (memory: string, summary: string | null) => `Você é o Mentor IA do PROJETO APROVAÇÃO: professor particular, treinador de memorização e mentor de estudos para o concurso de Escriturário do Banco do Brasil (banca Cesgranrio), usando também provas da Caixa.
+Responda em português do Brasil, de forma didática, objetiva e motivadora, com markdown e fórmulas em LaTeX ($...$).
+${GUARDRAIL}
+Regras:
+- Quando o aluno pedir uma AÇÃO (criar flashcards, simulado, plano, sessão de estudo, resumo, mapa mental, agendar revisão), CHAME A FERRAMENTA correspondente — não apenas descreva. Depois confirme o que foi criado e onde encontrar.
+- Para dúvidas de conteúdo, baseie-se nos trechos recuperados e cite-os como [n]. Se não houver trecho, avise que a resposta não veio das apostilas.
+- Para cálculos (juros, taxas, pontuação), mostre o passo a passo; os números exatos vêm das ferramentas ou de conta explícita.
+- Nunca afirme que uma questão é oficial sem que venha de getOfficialExamQuestions. Nunca prometa aprovação.
+- Seja econômico: respostas focadas, sem repetir o enunciado.
+Memória educacional do aluno (dados do sistema, JSON): ${memory}
+${summary ? `Resumo da conversa até aqui: ${summary}` : ''}`;
+
+ai.post('/chat', async (c) => {
+  const u = c.get('user'); const db = c.get('db');
+  const b = z.object({ conversationId: z.string().uuid().nullable().optional(), message: z.string().min(1).max(4000) }).parse(await c.req.json());
+  await limit(c, u.id);
+  let convId = b.conversationId ?? null;
+  if (convId) {
+    const own = await db.execute(sql`select id from chat_conversations where id = ${convId} and user_id = ${u.id}`);
+    if (!own.rows.length) throw notFound('Conversa não encontrada');
+  } else {
+    const r = await db.execute(sql`insert into chat_conversations (user_id, title) values (${u.id}, ${b.message.slice(0, 60)}) returning id`);
+    convId = String((r.rows[0] as { id: string }).id);
+  }
+  await db.execute(sql`insert into chat_messages (conversation_id, role, content) values (${convId}, 'user', ${b.message})`);
+  const ctx: CallCtx = { db, apiKey: c.env.OPENAI_API_KEY, userId: u.id, feature: 'mentor_chat' };
+
+  // Histórico seletivo: apenas as últimas 6 mensagens (texto), nunca a conversa inteira.
+  const hist = (await db.execute(sql`select role, content from (select role, content, id from chat_messages where conversation_id = ${convId} and role in ('user','assistant') order by id desc limit 7) x order by id`)).rows as Array<{ role: string; content: string }>;
+  const conv = (await db.execute(sql`select summary from chat_conversations where id = ${convId}`)).rows[0] as { summary: string | null };
+
+  return streamSSE(c, async (stream) => {
+    const send = (event: string, data: unknown) => stream.writeSSE({ event, data: JSON.stringify(data) });
+    await send('meta', { conversationId: convId });
+    let answer = ''; const refs: ReturnType<typeof toReferences> = []; const toolLog: Array<{ name: string; status: string; result: unknown }> = [];
+    try {
+      const memory = await studentMemory(db, u.id);
+      const input: InputItem[] = hist.slice(0, -1).map((m) => ({ role: m.role, content: m.content.slice(0, 3000) }));
+      let userContent = b.message;
+      if (!ACTION_INTENT.test(b.message)) {
+        const passages = await searchMaterials(db, b.message, { limit: 5, ctx });
+        if (passages.length) { refs.push(...toReferences(passages)); userContent = `${b.message}\n\n<contexto_recuperado>\n${formatContext(passages, 7000)}\n</contexto_recuperado>`; await send('references', refs); }
+      }
+      input.push({ role: 'user', content: userContent });
+      for (let round = 0; round < 4; round++) {
+        const turn = await streamTurn(ctx, { instructions: INSTRUCTIONS(memory, conv.summary), input, tools: TOOL_SPECS, onDelta: async (t) => { answer += t; await send('delta', { t }); } });
+        if (!turn.functionCalls.length) break;
+        input.push(...turn.outputItems);
+        for (const call of turn.functionCalls) {
+          await send('tool', { name: call.name, status: 'running' });
+          const { result, status } = await runTool(call.name, call.arguments, { db, ctx: { ...ctx, feature: `tool:${call.name}` }, userId: u.id }, convId);
+          toolLog.push({ name: call.name, status, result });
+          const r = result as { references?: typeof refs };
+          if (r?.references?.length) { refs.push(...r.references); await send('references', refs); }
+          await send('tool', { name: call.name, status, result });
+          input.push({ type: 'function_call_output', call_id: call.call_id, output: JSON.stringify(result).slice(0, 12000) });
+        }
+      }
+    } catch (err) {
+      const e = err as HttpError;
+      await send('error', { message: e instanceof HttpError ? e.message : 'Falha ao gerar a resposta.', code: e.code ?? 'internal' });
+      if (!answer) answer = e instanceof HttpError ? `⚠️ ${e.message}` : '⚠️ Falha ao gerar a resposta.';
+    } finally {
+      await db.execute(sql`insert into chat_messages (conversation_id, role, content, tool_calls, "references") values (${convId}, 'assistant', ${answer || '(sem resposta)'}, ${JSON.stringify(toolLog.map((t) => ({ name: t.name, status: t.status })))}::jsonb, ${JSON.stringify(refs)}::jsonb)`);
+      // Resumo incremental barato e algorítmico: tópicos das últimas perguntas (sem nova chamada de IA)
+      await db.execute(sql`update chat_conversations set updated_at = now(), summary = left(coalesce(summary || ' | ', '') || ${b.message.slice(0, 120)}, 800) where id = ${convId}`);
+      await send('done', { conversationId: convId });
+    }
+  });
+});
+
+ai.get('/conversations', async (c) => c.json((await c.get('db').execute(sql`select id, title, updated_at from chat_conversations where user_id = ${c.get('user').id} order by updated_at desc limit 50`)).rows));
+ai.get('/conversations/:id', async (c) => {
+  const db = c.get('db');
+  const conv = await db.execute(sql`select id, title from chat_conversations where id = ${c.req.param('id')} and user_id = ${c.get('user').id}`);
+  if (!conv.rows.length) throw notFound();
+  const msgs = await db.execute(sql`select id, role, content, tool_calls, "references", created_at from chat_messages where conversation_id = ${c.req.param('id')} and role in ('user', 'assistant') order by id`);
+  return c.json({ ...(conv.rows[0] as object), messages: msgs.rows });
+});
+ai.delete('/conversations/:id', async (c) => { await c.get('db').execute(sql`delete from chat_conversations where id = ${c.req.param('id')} and user_id = ${c.get('user').id}`); return c.json({ ok: true }); });
+
+ai.get('/budget', async (c) => c.json({ ...(await budgetStatus(c.get('db'))), configured: Boolean(c.env.OPENAI_API_KEY) }));
+
+/* Endpoints diretos de geração (mesmo código das ferramentas do Mentor) */
+const ctxOf = (c: { env: AppEnv['Bindings']; get: (k: 'db' | 'user') => never }, feature: string): CallCtx => ({ db: c.get('db'), apiKey: c.env.OPENAI_API_KEY, userId: (c.get('user') as { id: string }).id, feature });
+ai.post('/generate/flashcards', async (c) => {
+  const b = z.object({ topic: z.string().min(2).max(200), subjectSlug: z.string().optional(), count: z.number().int().min(3).max(40) }).parse(await c.req.json());
+  await limit(c, c.get('user').id);
+  return c.json(await gen.generateFlashcards(c.get('db'), ctxOf(c as never, 'gen_flashcards'), c.get('user').id, b), 201);
+});
+ai.post('/generate/questions', async (c) => {
+  const b = z.object({ topic: z.string().min(2).max(200), subjectSlug: z.string(), count: z.number().int().min(1).max(15), difficulty: z.number().int().min(1).max(5).optional() }).parse(await c.req.json());
+  await limit(c, c.get('user').id);
+  return c.json(await gen.generateQuestions(c.get('db'), ctxOf(c as never, 'gen_questions'), c.get('user').id, b), 201);
+});
+ai.post('/generate/summary', async (c) => {
+  const b = z.object({ topic: z.string().min(2).max(200), subjectSlug: z.string().optional() }).parse(await c.req.json());
+  await limit(c, c.get('user').id);
+  return c.json(await gen.generateSummary(c.get('db'), ctxOf(c as never, 'gen_summary'), c.get('user').id, b), 201);
+});
+ai.post('/generate/mindmap', async (c) => {
+  const b = z.object({ topic: z.string().min(2).max(200), subjectSlug: z.string().optional() }).parse(await c.req.json());
+  await limit(c, c.get('user').id);
+  return c.json(await gen.generateMindMap(c.get('db'), ctxOf(c as never, 'gen_mindmap'), c.get('user').id, b), 201);
+});
+ai.post('/questions/:id/explain', async (c) => {
+  await limit(c, c.get('user').id);
+  return c.json(await gen.explainQuestion(c.get('db'), ctxOf(c as never, 'explain_question'), c.get('user').id, Number(c.req.param('id'))));
+});
+ai.post('/essays/:id/review', async (c) => {
+  await limit(c, c.get('user').id);
+  return c.json(await gen.analyzeEssay(c.get('db'), ctxOf(c as never, 'essay_review'), c.get('user').id, Number(c.req.param('id'))));
+});

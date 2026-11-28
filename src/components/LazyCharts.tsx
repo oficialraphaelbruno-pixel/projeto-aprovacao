@@ -1,0 +1,17 @@
+import { lazy, Suspense, type ComponentProps } from 'react';
+import { Skeleton } from './ui';
+const mod = () => import('./charts');
+const A = lazy(() => mod().then((m) => ({ default: m.ActivityArea })));
+const S = lazy(() => mod().then((m) => ({ default: m.SubjectBars })));
+const T = lazy(() => mod().then((m) => ({ default: m.TrendLine })));
+const K = lazy(() => mod().then((m) => ({ default: m.StackedBars })));
+const R = lazy(() => mod().then((m) => ({ default: m.SubjectRadar })));
+const B = lazy(() => mod().then((m) => ({ default: m.SimpleBars })));
+const F = () => <Skeleton className="h-[220px] w-full" />;
+type M = typeof import('./charts');
+export const ActivityArea = (p: ComponentProps<M['ActivityArea']>) => <Suspense fallback={<F />}><A {...p} /></Suspense>;
+export const SubjectBars = (p: ComponentProps<M['SubjectBars']>) => <Suspense fallback={<F />}><S {...p} /></Suspense>;
+export const TrendLine = (p: ComponentProps<M['TrendLine']>) => <Suspense fallback={<F />}><T {...p} /></Suspense>;
+export const StackedBars = (p: ComponentProps<M['StackedBars']>) => <Suspense fallback={<F />}><K {...p} /></Suspense>;
+export const SubjectRadar = (p: ComponentProps<M['SubjectRadar']>) => <Suspense fallback={<F />}><R {...p} /></Suspense>;
+export const SimpleBars = (p: ComponentProps<M['SimpleBars']>) => <Suspense fallback={<F />}><B {...p} /></Suspense>;

@@ -1,0 +1,100 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Identidade: verde-esmeralda, verde-petróleo, azul-marinho, branco, cinza e dourado discreto para conquistas. */
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-emerald-brand: #10b981;
+  --color-petrol: #0f4c5c;
+  --color-petrol-light: #16697a;
+  --color-navy: #0b1f33;
+  --color-navy-800: #102a43;
+  --color-navy-700: #173653;
+  --color-gold: #c9a227;
+  --color-gold-soft: #f3e3a6;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+
+  --radius-xl: 0.9rem;
+  --radius-2xl: 1.25rem;
+  --shadow-soft: 0 1px 2px rgb(11 31 51 / 0.04), 0 8px 24px -12px rgb(11 31 51 / 0.12);
+
+  --animate-fade-in: fade-in 0.35s ease-out both;
+  --animate-pop: pop 0.25s ease-out both;
+  @keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { 0% { transform: scale(0.96); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+}
+
+:root {
+  --bg: #f4f7f6;
+  --surface: #ffffff;
+  --surface-2: #eef3f2;
+  --border: #dde6e4;
+  --fg: #0b1f33;
+  --muted: #5b6b7a;
+  --primary: #0f766e;
+  --primary-fg: #ffffff;
+  --accent: #10b981;
+  --danger: #dc2626;
+  --warning: #d97706;
+  --success: #059669;
+  color-scheme: light;
+}
+.dark {
+  --bg: #071522;
+  --surface: #0d2135;
+  --surface-2: #122a40;
+  --border: #1d3a55;
+  --fg: #e8f0f5;
+  --muted: #93a7b8;
+  --primary: #14b8a6;
+  --primary-fg: #04201c;
+  --accent: #34d399;
+  --danger: #f87171;
+  --warning: #fbbf24;
+  --success: #34d399;
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-bg text-fg font-sans antialiased; -webkit-tap-highlight-color: transparent; }
+*:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+::selection { background: color-mix(in oklab, var(--accent) 30%, transparent); }
+
+.prose-pa { line-height: 1.65; }
+.prose-pa h1, .prose-pa h2, .prose-pa h3 { font-weight: 700; margin: 0.9em 0 0.4em; line-height: 1.3; }
+.prose-pa h1 { font-size: 1.25rem; } .prose-pa h2 { font-size: 1.1rem; } .prose-pa h3 { font-size: 1rem; }
+.prose-pa p { margin: 0.45em 0; }
+.prose-pa ul, .prose-pa ol { margin: 0.45em 0; padding-left: 1.3em; }
+.prose-pa ul { list-style: disc; } .prose-pa ol { list-style: decimal; }
+.prose-pa li { margin: 0.15em 0; }
+.prose-pa code { font-family: var(--font-mono); font-size: 0.85em; background: var(--surface-2); padding: 0.1em 0.35em; border-radius: 6px; }
+.prose-pa pre { background: var(--surface-2); padding: 0.8em; border-radius: 10px; overflow-x: auto; }
+.prose-pa a { color: var(--primary); text-decoration: underline; }
+.prose-pa table { border-collapse: collapse; margin: 0.6em 0; font-size: 0.9em; display: block; overflow-x: auto; }
+.prose-pa th, .prose-pa td { border: 1px solid var(--border); padding: 0.35em 0.6em; text-align: left; }
+.prose-pa blockquote { border-left: 3px solid var(--accent); padding-left: 0.8em; color: var(--muted); }
+.katex { font-size: 1.05em; }
+
+.scrollbar-thin { scrollbar-width: thin; }
+.bg-hero { background: radial-gradient(1200px 400px at 10% -20%, rgb(16 185 129 / 0.25), transparent 60%), radial-gradient(900px 400px at 100% 0%, rgb(15 76 92 / 0.55), transparent 60%), linear-gradient(135deg, #0b1f33, #0f3a4a); }
+.card-flip { perspective: 1200px; }
+.card-flip-inner { transition: transform 0.45s cubic-bezier(.2,.7,.2,1); transform-style: preserve-3d; }
+.card-flip-inner.flipped { transform: rotateY(180deg); }
+.card-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.card-back { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }

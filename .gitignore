@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.env.example
+.local/
+*.log
+coverage/
+# Materiais protegidos por direitos autorais NUNCA vão para o repositório
+*.pdf
+data/pdfs/
+data/exams/*.json
+!data/exams/EXEMPLO-FORMATO.json
