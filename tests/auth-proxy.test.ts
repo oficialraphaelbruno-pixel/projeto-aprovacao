@@ -11,7 +11,7 @@ run('proxy /api/auth', () => {
   const waits: Promise<unknown>[] = [];
   const ctx = { waitUntil: (p: Promise<unknown>) => { waits.push(p); }, passThroughOnException() {}, props: {} } as unknown as ExecutionContext;
   const email = `bruteforce-${Date.now()}@projeto-aprovacao.test`;
-  const login = async () => { const r = await app.fetch(new Request('http://localhost/api/auth/sign-in/email', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost', 'cf-connecting-ip': `10.0.0.${Date.now() % 200}` }, body: JSON.stringify({ email, password: 'senha-errada-123' }) }), env, ctx); await Promise.all(waits.splice(0)); return r; };
+  const login = async () => { const r = await app.fetch(new Request('https://projeto-aprovacao.projeto-aprovacao.workers.dev/api/auth/sign-in/email', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://projeto-aprovacao.projeto-aprovacao.workers.dev', 'cf-connecting-ip': `10.0.0.${Date.now() % 200}` }, body: JSON.stringify({ email, password: 'senha-errada-123' }) }), env, ctx); await Promise.all(waits.splice(0)); return r; };
   beforeAll(async () => { app = (await import('../worker/index')).default; });
   it('rotas fora da lista permitida são bloqueadas (ex.: cadastro)', async () => {
     const r = await app.fetch(new Request('http://localhost/api/auth/sign-up/email', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), env, ctx);
