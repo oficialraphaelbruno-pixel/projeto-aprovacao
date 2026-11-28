@@ -24,7 +24,7 @@ Legenda: ✅ implementado e testado · 🟡 implementado, validação parcial ·
 | Apostilas do usuário (18 PDFs) | ⛔ | arquivos estão no computador do usuário; sessão em nuvem sem acesso |
 | Pesquisa vetorial (pgvector HNSW) + fusão RRF | 🟡 | implementada; ativa quando houver embeddings + chave OpenAI |
 | Importador de provas oficiais (validação automática + manual) | ✅ | script e formato prontos; validações testadas por tipo |
-| Provas anteriores BB/Caixa importadas | ⛔ | 0 questões oficiais: sem acesso à internet para obter os cadernos nesta sessão; nada foi inventado |
+| Provas anteriores BB/Caixa importadas | ✅ | 260 questões oficiais (BB 2023, BB 2021, Caixa 2024, Caixa 2021); 255 ativas, 5 em rascunho (figuras); gabaritos preliminares oficiais — ver SOURCES.md |
 
 ## Fase 3 — Inteligência artificial
 | Item | Status | Observação |

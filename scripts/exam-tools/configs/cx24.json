@@ -1,0 +1,70 @@
+{
+ "prova": "data/exams/cx24-prova.pdf",
+ "gabarito_txt": "data/exams/cx24-gab.txt",
+ "gabarito_n": 1,
+ "total": 60,
+ "first_page": 2,
+ "header_patterns": [
+  "^CAIXA ECONÔMICA FEDERAL$",
+  "^PROVA 1 - TÉCNICO BANCÁRIO NOVO$",
+  "^CONHECIMENTOS (BÁSICOS|ESPECÍFICOS)$",
+  "^(LÍNGUA PORTUGUESA|LÍNGUA INGLESA|MATEMÁTICA FINANCEIRA|NOÇÕES DE PROBABILIDADE E ESTATÍSTICA|COMPORTAMENTOS ÉTICOS E COMPLIANCE|CONHECIMENTOS BANCÁRIOS|CONHECIMENTOS DE TECNOLOGIA DA INFORMAÇÃO E COMUNICAÇÃO|CONHECIMENTOS E COMPORTAMENTOS DIGITAIS|ATENDIMENTO BANCÁRIO)$"
+ ],
+ "exam": "caixa-2024-tbn",
+ "position": "Técnico Bancário Novo",
+ "paper": {
+  "title": "Caixa 2024 — Técnico Bancário Novo — Prova 1 (Gabarito 1)",
+  "year": 2024,
+  "bookletVersion": "Prova 1 · Gabarito 1",
+  "durationMinutes": 300,
+  "sourceUrl": "https://arquivos.qconcursos.com/prova/arquivo_prova/109980/cesgranrio-2024-caixa-tecnico-bancario-novo-prova.pdf",
+  "answerKeyUrl": "https://arquivos.qconcursos.com/prova/arquivo_gabarito/109980/cesgranrio-2024-caixa-tecnico-bancario-novo-gabarito.pdf",
+  "licenseNote": "Caderno e gabarito oficiais da Fundação Cesgranrio (cópia hospedada pelo QConcursos), prova de 26/05/2024. Gabarito PRELIMINAR oficial; alterações pós-recurso não verificadas. Uso pessoal de estudo.",
+  "scoring": {
+   "pontos_por_questao": 1
+  }
+ },
+ "sections": [
+  {
+   "from": 1,
+   "to": 5,
+   "subject": "lingua-portuguesa"
+  },
+  {
+   "from": 6,
+   "to": 10,
+   "subject": "lingua-inglesa"
+  },
+  {
+   "from": 11,
+   "to": 15,
+   "subject": "matematica-financeira"
+  },
+  {
+   "from": 16,
+   "to": 20,
+   "subject": "matematica"
+  },
+  {
+   "from": 21,
+   "to": 25,
+   "subject": "vendas-negociacao"
+  },
+  {
+   "from": 26,
+   "to": 40,
+   "subject": "conhecimentos-bancarios"
+  },
+  {
+   "from": 41,
+   "to": 50,
+   "subject": "informatica"
+  },
+  {
+   "from": 51,
+   "to": 60,
+   "subject": "vendas-negociacao"
+  }
+ ],
+ "out": "data/exams/cx24.json"
+}

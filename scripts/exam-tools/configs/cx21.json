@@ -1,0 +1,60 @@
+{
+ "prova": "data/exams/cx21-prova.pdf",
+ "gabarito_txt": "data/exams/cx21-gab.txt",
+ "gabarito_n": null,
+ "total": 60,
+ "first_page": 1,
+ "header_patterns": [
+  "^CAIXA ECONÔMICA FEDERAL$",
+  "^TÉCNICO BANCÁRIO NOVO$",
+  "^CONHECIMENTOS (BÁSICOS|ESPECÍFICOS)$",
+  "^(LÍNGUA PORTUGUESA|MATEMÁTICA FINANCEIRA|CONHECIMENTOS BANCÁRIOS|NOÇÕES DE PROBABILIDADE E ESTATÍSTICA|CONHECIMENTOS DE INFORMÁTICA|ATENDIMENTO BANCÁRIO)$"
+ ],
+ "exam": "caixa-2021-tbn",
+ "position": "Técnico Bancário Novo",
+ "paper": {
+  "title": "Caixa 2021 — Técnico Bancário Novo",
+  "year": 2021,
+  "bookletVersion": "Caderno único (prova de 31/10/2021)",
+  "durationMinutes": 300,
+  "sourceUrl": "https://arquivos.qconcursos.com/prova/arquivo_prova/85531/cesgranrio-2021-caixa-tecnico-bancario-novo-prova.pdf",
+  "answerKeyUrl": "https://arquivos.qconcursos.com/prova/arquivo_gabarito/85531/cesgranrio-2021-caixa-tecnico-bancario-novo-gabarito.pdf",
+  "licenseNote": "Caderno e gabarito oficiais da Fundação Cesgranrio (cópias hospedadas pelo QConcursos/Direção Concursos). Gabarito oficial publicado; status definitivo/preliminar não verificado. Uso pessoal de estudo.",
+  "scoring": {
+   "pontos_por_questao": 1
+  }
+ },
+ "sections": [
+  {
+   "from": 1,
+   "to": 10,
+   "subject": "lingua-portuguesa"
+  },
+  {
+   "from": 11,
+   "to": 20,
+   "subject": "matematica-financeira"
+  },
+  {
+   "from": 21,
+   "to": 30,
+   "subject": "conhecimentos-bancarios"
+  },
+  {
+   "from": 31,
+   "to": 35,
+   "subject": "matematica"
+  },
+  {
+   "from": 36,
+   "to": 45,
+   "subject": "informatica"
+  },
+  {
+   "from": 46,
+   "to": 60,
+   "subject": "vendas-negociacao"
+  }
+ ],
+ "out": "data/exams/cx21.json"
+}

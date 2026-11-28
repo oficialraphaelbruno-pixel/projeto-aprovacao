@@ -6,7 +6,8 @@
 3. `OPENAI_API_KEY` como secret do Worker → validar Mentor/gerações com a API real; ajustar preços dos modelos no painel.
 4. Definir a senha da conta (Esqueci minha senha na tela de login).
 5. Apostilas: rodar `npm run import:pdfs` no computador (ou conectar o computador a uma sessão), depois `npm run embed`.
-6. Provas oficiais BB/Caixa: obter cadernos e gabaritos definitivos (Cesgranrio) e importar via `import:exams`.
+6. Conferir gabaritos DEFINITIVOS (pós-recurso) das 4 provas importadas e reimportar; importar Provas A/C do BB 2023 e provas de TI.
+7. Anexar imagens às 5 questões em rascunho (exige armazenamento de objetos ou embutir SVG).
 
 ## Melhorias planejadas
 - Visualizador do PDF original: exige armazenamento de objetos. Opções: Neon Object Storage em projeto auxiliar numa região suportada (us-east-1) ou R2 (exige faturamento — só com autorização). Hoje o leitor mostra o texto extraído por página.

@@ -11,10 +11,19 @@ Distribuição usada nas trilhas/simulados: edital BB 2023 — Escriturário Age
 Matemática 5, Atualidades do Mercado Financeiro 5 (básicos, peso 1); Matemática Financeira 5, Conhecimentos Bancários 10, Informática 15,
 Vendas e Negociação 15 (específicos, peso 1,5); 5 horas com redação. **Conferir contra o edital oficial vigente antes da prova** (dados de memória do modelo, pendentes de validação na fonte primária).
 
-## Provas anteriores (a importar)
-Concursos cadastrados como referência (sem questões até a importação): BB 2023 e BB 2021 (Escriturário, Cesgranrio); Caixa 2024 e Caixa 2021 (Técnico Bancário Novo, Cesgranrio).
-Fonte primária: site da Fundação Cesgranrio (cesgranrio.org.br) — cadernos, gabaritos definitivos, retificações. Cada prova importada registra URL do caderno e do gabarito em `source_references`/`exam_papers`.
-A busca automática na internet não foi possível nesta sessão (rede restrita); nenhuma questão oficial foi inventada.
+## Provas anteriores importadas (260 questões oficiais, Cesgranrio)
+| Prova | Questões | Caderno | Gabarito | Status do gabarito |
+|---|---|---|---|---|
+| BB 2023 Escriturário Agente Comercial — Prova B, Gabarito 1 (23/04/2023) | 70 (2 rascunho) | [PDF](https://arquivos.qconcursos.com/prova/arquivo_prova/95912/cesgranrio-2023-banco-do-brasil-agente-comercial-prova-b-prova.pdf) | [PDF](https://arquivos.qconcursos.com/prova/arquivo_gabarito/95912/cesgranrio-2023-banco-do-brasil-agente-comercial-prova-b-gabarito.pdf) | preliminar oficial |
+| BB 2021 Escriturário Agente Comercial — Prova A, Gabarito 1 (26/09/2021) | 70 (1 rascunho) | [PDF](https://noticiasdemogi.com.br/wp-content/uploads/2023/01/prova-gabarito-concurso-banco-do-brasil-2021-escriturario.pdf) | mesmo PDF | preliminar oficial |
+| Caixa 2024 Técnico Bancário Novo — Prova 1, Gabarito 1 (26/05/2024) | 60 | [PDF](https://arquivos.qconcursos.com/prova/arquivo_prova/109980/cesgranrio-2024-caixa-tecnico-bancario-novo-prova.pdf) | [PDF](https://arquivos.qconcursos.com/prova/arquivo_gabarito/109980/cesgranrio-2024-caixa-tecnico-bancario-novo-gabarito.pdf) | preliminar oficial |
+| Caixa 2021 Técnico Bancário Novo (31/10/2021) | 60 (2 rascunho) | [PDF](https://arquivos.qconcursos.com/prova/arquivo_prova/85531/cesgranrio-2021-caixa-tecnico-bancario-novo-prova.pdf) | [PDF](https://arquivos.qconcursos.com/prova/arquivo_gabarito/85531/cesgranrio-2021-caixa-tecnico-bancario-novo-gabarito.pdf) | oficial (definitivo não confirmado) |
+
+Os PDFs são cópias dos documentos oficiais da Fundação Cesgranrio hospedadas por portais de concursos (o site da banca não estava acessível nesta sessão).
+Gabaritos preliminares podem ter sofrido alterações/anulações após recursos — conferir com o gabarito definitivo da Cesgranrio e reimportar
+(o importador atualiza sem duplicar). Exemplo verificado: na Prova **A** do BB 2023 (não importada), a Q1 mudou de E→B e a Q33 foi anulada.
+Tópicos atribuídos por classificação automática por palavras-chave (`scripts/lib/topic-keywords.ts`), sem IA — pode haver imprecisões.
+Questões que dependiam de figuras ou frações desenhadas foram importadas como rascunho (ocultas) para não exibir conteúdo incompleto.
 
 ## Conteúdo autoral do projeto
 Glossário (79 termos), fórmulas (23), conteúdo dos jogos e 50 frases motivacionais foram redigidos para o projeto a partir de conceitos públicos do SFN

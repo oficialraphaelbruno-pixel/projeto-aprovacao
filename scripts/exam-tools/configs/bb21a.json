@@ -1,0 +1,81 @@
+{
+ "prova": "data/exams/bb21-demogi.pdf",
+ "gabarito_txt": "data/exams/bb21-gab.txt",
+ "gabarito_n": 1,
+ "total": 70,
+ "first_page": 1,
+ "header_patterns": [
+  "^BANCO DO BRASIL$",
+  "^ESCRITURÁRIO - AGENTE COMERCIAL - PROVA A$",
+  "^CONHECIMENTOS (BÁSICOS|ESPECÍFICOS)$",
+  "^(LÍNGUA PORTUGUESA|LÍNGUA INGLESA|MATEMÁTICA|ATUALIDADES DO MERCADO FINANCEIRO|MATEMÁTICA FINANCEIRA|CONHECIMENTOS BANCÁRIOS|CONHECIMENTOS DE INFORMÁTICA|VENDAS E NEGOCIAÇÃO)$"
+ ],
+ "exam": "bb-2021-escriturario",
+ "position": "Escriturário – Agente Comercial",
+ "paper": {
+  "title": "BB 2021 — Escriturário Agente Comercial — Prova A (Gabarito 1)",
+  "year": 2021,
+  "bookletVersion": "Prova A · Gabarito 1",
+  "durationMinutes": 300,
+  "sourceUrl": "https://noticiasdemogi.com.br/wp-content/uploads/2023/01/prova-gabarito-concurso-banco-do-brasil-2021-escriturario.pdf",
+  "answerKeyUrl": "https://noticiasdemogi.com.br/wp-content/uploads/2023/01/prova-gabarito-concurso-banco-do-brasil-2021-escriturario.pdf",
+  "licenseNote": "Caderno e gabarito oficiais da Fundação Cesgranrio (prova de 26/09/2021), reproduzidos em PDF pelo portal Notícias de Mogi. Gabarito PRELIMINAR oficial; alterações pós-recurso não verificadas. Uso pessoal de estudo.",
+  "scoring": {
+   "especificos_peso": 1.5
+  }
+ },
+ "sections": [
+  {
+   "from": 1,
+   "to": 10,
+   "subject": "lingua-portuguesa"
+  },
+  {
+   "from": 11,
+   "to": 15,
+   "subject": "lingua-inglesa"
+  },
+  {
+   "from": 16,
+   "to": 20,
+   "subject": "matematica"
+  },
+  {
+   "from": 21,
+   "to": 25,
+   "subject": "atualidades-mercado-financeiro"
+  },
+  {
+   "from": 26,
+   "to": 30,
+   "subject": "matematica-financeira"
+  },
+  {
+   "from": 31,
+   "to": 40,
+   "subject": "conhecimentos-bancarios"
+  },
+  {
+   "from": 41,
+   "to": 55,
+   "subject": "informatica"
+  },
+  {
+   "from": 56,
+   "to": 70,
+   "subject": "vendas-negociacao"
+  }
+ ],
+ "out": "data/exams/bb21a.json",
+ "needs_figure": [
+  17
+ ],
+ "overrides": {
+  "18": [
+   [
+    "ln x = logex",
+    "ln x = logₑ x"
+   ]
+  ]
+ }
+}

@@ -1,0 +1,75 @@
+{
+ "prova": "data/exams/bb23-b-prova.pdf",
+ "gabarito_txt": "data/exams/bb23-b-gab.txt",
+ "gabarito_n": 1,
+ "total": 70,
+ "first_page": 3,
+ "header_patterns": [
+  "^BANCO DO BRASIL$",
+  "^AGENTE COMERCIAL - PROVA B$",
+  "^CONHECIMENTOS (BÁSICOS|ESPECÍFICOS)$",
+  "^(LÍNGUA PORTUGUESA|LÍNGUA INGLESA|MATEMÁTICA|ATUALIDADES DO MERCADO FINANCEIRO|MATEMÁTICA FINANCEIRA|CONHECIMENTOS BANCÁRIOS|CONHECIMENTOS DE INFORMÁTICA|VENDAS E NEGOCIAÇÃO)$"
+ ],
+ "exam": "bb-2023-escriturario",
+ "position": "Escriturário – Agente Comercial",
+ "paper": {
+  "title": "BB 2023 — Escriturário Agente Comercial — Prova B (Gabarito 1)",
+  "year": 2023,
+  "bookletVersion": "Prova B · Gabarito 1",
+  "durationMinutes": 300,
+  "sourceUrl": "https://arquivos.qconcursos.com/prova/arquivo_prova/95912/cesgranrio-2023-banco-do-brasil-agente-comercial-prova-b-prova.pdf",
+  "answerKeyUrl": "https://arquivos.qconcursos.com/prova/arquivo_gabarito/95912/cesgranrio-2023-banco-do-brasil-agente-comercial-prova-b-gabarito.pdf",
+  "licenseNote": "Caderno e gabarito oficiais da Fundação Cesgranrio (cópia hospedada pelo QConcursos). Gabarito PRELIMINAR oficial: alterações/anulações pós-recurso não verificadas para a Prova B. Uso pessoal de estudo.",
+  "scoring": {
+   "basicos": "LP 1,5/q; demais básicos 1,0/q",
+   "especificos_peso": 1.5
+  }
+ },
+ "sections": [
+  {
+   "from": 1,
+   "to": 10,
+   "subject": "lingua-portuguesa"
+  },
+  {
+   "from": 11,
+   "to": 15,
+   "subject": "lingua-inglesa"
+  },
+  {
+   "from": 16,
+   "to": 20,
+   "subject": "matematica"
+  },
+  {
+   "from": 21,
+   "to": 25,
+   "subject": "atualidades-mercado-financeiro"
+  },
+  {
+   "from": 26,
+   "to": 30,
+   "subject": "matematica-financeira"
+  },
+  {
+   "from": 31,
+   "to": 40,
+   "subject": "conhecimentos-bancarios"
+  },
+  {
+   "from": 41,
+   "to": 55,
+   "subject": "informatica"
+  },
+  {
+   "from": 56,
+   "to": 70,
+   "subject": "vendas-negociacao"
+  }
+ ],
+ "out": "data/exams/bb23b.json",
+ "needs_figure": [
+  17,
+  20
+ ]
+}
