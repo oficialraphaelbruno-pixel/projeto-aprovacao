@@ -9,9 +9,9 @@ Legenda: ✅ implementado e testado · 🟡 implementado, validação parcial ·
 | Branches `production` e `dev` | ✅ | `dev` usado nos testes de integração |
 | Migrations versionadas + seed idempotente | ✅ | `database/migrations/0000_init.sql`; seed nos dois branches |
 | Neon Managed Better Auth, cadastro público desativado | ✅ | proxy testado contra o provedor real (401/429/rotas bloqueadas) |
-| Cloudflare: `wrangler.jsonc`, Static Assets, rate limiting, observability | 🟡 | `wrangler deploy --dry-run` OK (~310 KB gzip). **Deploy ⛔**: token sem permissão de Workers |
-| GitHub: repositório privado + CI | ⛔ | token do GitHub da sessão inválido; repositório git local com commits; CI em `.github/workflows/ci.yml` |
-| Workers Builds (deploy automático) | ⛔ | requer repositório no GitHub + conexão no dashboard |
+| Cloudflare: Worker publicado em https://projeto-aprovacao.projeto-aprovacao.workers.dev | ✅ | validado no runtime real: health/DB, SPA, 401 sem token, cadastro bloqueado, login via Neon Auth (origem confiável), CSP |
+| GitHub: repositório privado `oficialraphaelbruno-pixel/projeto-aprovacao` + CI | ✅ | push realizado; CI com deploy automático (requer secret CLOUDFLARE_API_TOKEN no GitHub) |
+| Deploy automático | 🟡 | via GitHub Actions; aguarda o secret CLOUDFLARE_API_TOKEN no repositório |
 | Identidade visual (cores, logo, ícones PWA, claro/escuro) | ✅ | screenshots desktop/mobile validados |
 
 ## Fase 2 — Base educacional
@@ -50,5 +50,5 @@ Analytics + Índice de preparação ✅ · Raio-X da banca ✅ (aguarda questõe
 ## Fase 7 — Validação
 - Testes: 27 automatizados (unitários + integração com Neon dev + proxy de auth real + Mentor com OpenAI simulada) — todos passando.
 - Playwright: 27 rotas renderizadas sem erros de console (desktop) + 3 no iPhone 13; fluxos de jogo, revisão, Pomodoro, calculadora, chat e busca.
-- Runtime real do Cloudflare (workerd): ⏳ após o deploy (bundle validado com dry-run).
-- Deploy de produção: ⛔ (ver DEPLOYMENT.md).
+- Runtime real do Cloudflare: ✅ validado após o deploy.
+- Deploy de produção: ✅ (variante com frontend embutido nesta sessão; CI usa Static Assets).

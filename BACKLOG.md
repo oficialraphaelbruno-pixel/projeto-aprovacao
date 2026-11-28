@@ -1,10 +1,10 @@
 # BACKLOG
 
 ## Bloqueios externos (precisam do usuário)
-1. Token Cloudflare com permissão **Edit Cloudflare Workers** na conta → deploy, secrets, subdomínio workers.dev, Workers Builds.
-2. Criar repositório privado vazio `projeto-aprovacao` no GitHub (ou reconectar o GitHub do Claude) → push + CI + Workers Builds.
+1. Secret CLOUDFLARE_API_TOKEN no GitHub → deploy automático a cada push.
+2. Decidir se o provedor Google (padrão do Neon Auth) deve ser removido — já bloqueado pela allowlist de e-mails no backend.
 3. `OPENAI_API_KEY` como secret do Worker → validar Mentor/gerações com a API real; ajustar preços dos modelos no painel.
-4. Conta de login: e-mail do usuário no Neon Auth + senha.
+4. Definir a senha da conta (Esqueci minha senha na tela de login).
 5. Apostilas: rodar `npm run import:pdfs` no computador (ou conectar o computador a uma sessão), depois `npm run embed`.
 6. Provas oficiais BB/Caixa: obter cadernos e gabaritos definitivos (Cesgranrio) e importar via `import:exams`.
 

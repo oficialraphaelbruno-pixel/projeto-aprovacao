@@ -33,6 +33,10 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
     if (e instanceof HttpError) throw e;
     throw new HttpError(401, 'Sessão expirada. Faça login novamente.', 'unauthorized');
   }
+  // Plataforma privada: se houver lista de e-mails autorizados, qualquer outra conta é recusada
+  // (defesa extra caso um provedor social do Neon Auth crie contas fora do fluxo do app).
+  const allowed = (c.env.ALLOWED_EMAILS ?? c.env.ADMIN_EMAILS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (allowed.length && !allowed.includes(claims.email)) throw new HttpError(403, 'Acesso restrito ao titular da plataforma.', 'forbidden');
   let user = knownUsers.get(claims.id);
   if (!user) {
     const db = c.get('db');

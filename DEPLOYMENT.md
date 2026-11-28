@@ -5,6 +5,20 @@
   Neon Managed Better Auth com **cadastro público desativado**.
 - `wrangler.jsonc`: Worker `projeto-aprovacao`, Static Assets (SPA), `run_worker_first` para `/api/*`, observability, rate limiting, `NEON_AUTH_URL`.
 
+## Produção atual
+- URL: **https://projeto-aprovacao.projeto-aprovacao.workers.dev** (subdomínio gratuito `projeto-aprovacao.workers.dev`).
+- Secrets configurados: `DATABASE_URL` (branch production), `ADMIN_EMAILS`. Pendente: `OPENAI_API_KEY`.
+- Neon Auth: domínio confiável = URL acima; localhost desativado em produção; cadastro público desativado.
+- Acesso restrito: somente e-mails em `ALLOWED_EMAILS` (padrão: `ADMIN_EMAILS`) usam a API.
+
+### Deploy a partir de ambientes com proxy (variante embutida)
+Se o upload de Static Assets falhar com 401 (proxy que reescreve `Authorization`), publique a variante com o frontend embutido:
+```bash
+npm run build && node scripts/gen-embedded.mjs
+npx wrangler deploy -c .local/wrangler.embedded.jsonc   # config gerada a partir de wrangler.jsonc, sem "assets"
+```
+O deploy padrão (GitHub Actions / Workers Builds) usa Static Assets.
+
 ## Passos para publicar
 1. **Token do Cloudflare** com template *Edit Cloudflare Workers*, escopo **Account Resources → Include → (sua conta)**.
 2. Subdomínio gratuito: Dashboard → Workers & Pages → definir `*.workers.dev` (uma vez).
@@ -20,7 +34,11 @@
    “Esqueci minha senha” na tela de login (ou criar o usuário com senha pelo console, se disponível).
 7. Primeiro login → o primeiro usuário recebe papel **admin** automaticamente.
 
-## Deploy automático (Workers Builds)
+## Deploy automático (GitHub Actions — configurado)
+`.github/workflows/ci.yml`: a cada push na `main`, roda typecheck, testes unitários, build e `wrangler deploy`.
+Basta criar o secret **CLOUDFLARE_API_TOKEN** no GitHub: repositório → Settings → Secrets and variables → Actions → New repository secret.
+
+## Alternativa: Workers Builds
 Dashboard Cloudflare → Workers & Pages → `projeto-aprovacao` → Settings → Builds → Connect to GitHub → repositório `projeto-aprovacao`, branch `main`.
 Build command: `npm ci && npm run build` · Deploy command: `npx wrangler deploy`. O CI do GitHub (`.github/workflows/ci.yml`) roda typecheck, testes unitários e build em cada push.
 

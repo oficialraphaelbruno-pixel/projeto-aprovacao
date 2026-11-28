@@ -6,6 +6,7 @@ export interface Env {
   OPENAI_API_KEY?: string;
   NEON_AUTH_URL: string; // https://<ep>.neonauth.<region>.aws.neon.tech/<db>/auth
   ADMIN_EMAILS?: string; // e-mails com papel admin, separados por vírgula
+  ALLOWED_EMAILS?: string; // e-mails autorizados a usar a API (padrão: ADMIN_EMAILS)
   APP_ORIGIN?: string;
   API_LIMITER?: RateLimit;
   AUTH_LIMITER?: RateLimit;
