@@ -50,6 +50,12 @@ run('API (integração com Neon dev)', () => {
     const a = await call<{ id: number; total: number }>('GET', '/quotes/today'); const b = await call<{ id: number }>('GET', '/quotes/today?offset=1');
     expect(a.json.total).toBe(50); expect(a.json.id).not.toBe(b.json.id);
   });
+  it('frases de impacto do "Por que eu quero passar?" ficam separadas e respeitam o regime', async () => {
+    const bb = await call<{ id: number; theme: string; total: number }>('GET', '/quotes/why');
+    const sl = await call<{ total: number }>('GET', '/quotes/why', undefined, token, 'prefeitura-santa-luzia');
+    expect(bb.json.theme).toBe('a dor que me move'); expect(bb.json.total).toBe(35); expect(sl.json.total).toBe(40);
+    const next = await call<{ id: number }>('GET', '/quotes/why?offset=1'); expect(next.json.id).not.toBe(bb.json.id);
+  });
   it('perfil e metas "Por que eu quero passar?" persistem', async () => {
     expect((await call('PUT', '/me', { displayName: 'E2E', examDate: '2027-06-01', dailyMinutes: 90 })).status).toBe(200);
     const g = await call<{ id: number }>('POST', '/goals', { kind: 'financial', title: 'Reserva de emergência', targetValue: 30000 });

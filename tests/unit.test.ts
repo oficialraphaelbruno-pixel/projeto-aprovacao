@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { parseNewsRss, parseOfficialPage, decodeHtml, NEWS_CONFIG } from '../worker/lib/contest-news';
 import { review, preview, retrievability } from '../worker/lib/fsrs';
 import { chunkPages, cleanText } from '../worker/lib/chunk';
 import { levelForXp, xpForLevel, gameXp } from '../worker/lib/gamification';
@@ -59,4 +60,41 @@ describe('relatório de simulado', () => {
 describe('datas (America/Sao_Paulo)', () => {
   it('semana começa na segunda', () => { expect(weekStartBR(new Date('2026-11-28T15:00:00Z'))).toBe('2026-11-23'); expect(addDays('2026-12-31', 1)).toBe('2027-01-01'); });
   it('dia local antes da meia-noite UTC', () => { expect(todayBR(new Date('2026-11-29T01:30:00Z'))).toBe('2026-11-28'); });
+});
+
+describe('novidades do concurso (parsers)', () => {
+  const rss = (titles: Array<[string, string, string]>) => `<rss><channel>${titles.map(([t, s, d]) => `<item><title>${t} - ${s}</title><link>https://news.google.com/rss/articles/${encodeURIComponent(t)}</link><pubDate>${d}</pubDate><source url="https://x">${s}</source></item>`).join('')}</channel></rss>`;
+  const now = Date.parse('2026-12-12T12:00:00Z');
+  it('Santa Luzia: aceita MG e descarta homônimos e outras prefeituras', () => {
+    const xml = rss([
+      ['Concurso Prefeitura de Santa Luzia MG: edital publicado', 'Nova Concursos', 'Wed, 02 Dec 2026 08:00:00 GMT'],
+      ['Prefeitura de Santa Luzia - PB abre concurso', 'PCI Concursos', 'Wed, 02 Dec 2026 08:00:00 GMT'],
+      ['Concurso Santa Luzia d&apos;Oeste tem vagas', 'X', 'Wed, 02 Dec 2026 08:00:00 GMT'],
+      ['Prefeitura de Pedro Leopoldo - MG abre processo seletivo', 'PCI Concursos', 'Wed, 02 Dec 2026 08:00:00 GMT'],
+      ['Santa Luzia inaugura praça', 'Jornal', 'Wed, 02 Dec 2026 08:00:00 GMT'],
+    ]);
+    const r = parseNewsRss(xml, NEWS_CONFIG['prefeitura-santa-luzia'], now);
+    expect(r.map((i) => i.title)).toEqual(['Concurso Prefeitura de Santa Luzia MG: edital publicado']);
+    expect(r[0].source).toBe('Nova Concursos'); expect(r[0].publishedAt).toBe('2026-12-02T08:00:00.000Z');
+  });
+  it('Bancário: BB e Caixa, ignora notícias antigas', () => {
+    const xml = rss([
+      ['Concurso Banco do Brasil 2027: novo edital em estudo', 'A', 'Wed, 02 Dec 2026 08:00:00 GMT'],
+      ['Concurso Caixa: técnico bancário tem gabarito divulgado', 'B', 'Wed, 02 Dec 2026 08:00:00 GMT'],
+      ['Concurso Banco do Brasil 2023: inscrições abertas', 'C', 'Mon, 02 Jan 2023 08:00:00 GMT'],
+      ['Concurso do INSS abre vagas', 'D', 'Wed, 02 Dec 2026 08:00:00 GMT'],
+    ]);
+    expect(parseNewsRss(xml, NEWS_CONFIG['banco-do-brasil'], now).map((i) => i.source)).toEqual(['A', 'B']);
+  });
+  it('página oficial: documentos com data', () => {
+    const off = NEWS_CONFIG['prefeitura-santa-luzia'].official!;
+    const html = '<a href="https://anexos-r2.selecao.net.br/uploads/846/concursos/36/anexos/abc.pdf"><b>1ª Retificação</b> <span>11/11/2026</span></a><a href="/faleconosco/">Fale Conosco</a>';
+    expect(parseOfficialPage(html, off)).toEqual([{ title: '1ª Retificação', url: 'https://anexos-r2.selecao.net.br/uploads/846/concursos/36/anexos/abc.pdf', source: off.source, official: true, publishedAt: '2026-11-11T12:00:00-03:00' }]);
+  });
+  it('decodifica Windows-1252 (travessão) quando não é UTF-8', () => {
+    expect(decodeHtml(new Uint8Array([0x56, 0x49, 0x20, 0x96, 0x20, 0x45]).buffer)).toBe('VI – E');
+  });
+  it('decodifica Latin-1 quando não é UTF-8', () => {
+    expect(decodeHtml(new Uint8Array([0x45, 0x53, 0x50, 0x45, 0x43, 0xcd, 0x46, 0x49, 0x43, 0x41, 0xc7, 0xc3, 0x4f]).buffer)).toBe('ESPECÍFICAÇÃO');
+  });
 });

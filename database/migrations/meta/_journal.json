@@ -22,6 +22,13 @@
       "when": 1797090176458,
       "tag": "0002_game_sessions_contest",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797091034761,
+      "tag": "0003_contest_updates",
+      "breakpoints": true
     }
   ]
 }

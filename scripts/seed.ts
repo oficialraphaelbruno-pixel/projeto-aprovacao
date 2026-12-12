@@ -5,6 +5,7 @@ import { getScriptDb } from './lib/db';
 import * as s from '../database/schema';
 import { SUBJECTS, slugify } from '../database/seed/subjects';
 import { QUOTES } from '../database/seed/quotes';
+import { WHY_QUOTES } from '../database/seed/why-quotes';
 import { GLOSSARY } from '../database/seed/glossary';
 import { FORMULAS, ACHIEVEMENTS, GAMES, ERROR_CATEGORIES, INSTITUTIONS, EXAMS, AI_MODELS } from '../database/seed/reference';
 import { WHO_DOES_WHAT, WHO_OPTIONS, TRUE_FALSE, AGENCY_SCENARIOS } from '../database/seed/games-content';
@@ -28,7 +29,7 @@ async function main() {
   const subjectRows = await db.select({ id: s.subjects.id, slug: s.subjects.slug }).from(s.subjects);
   const subjectId = (slug: string) => subjectRows.find((r) => r.slug === slug)!.id;
 
-  await db.insert(s.motivationalQuotes).values(QUOTES).onConflictDoNothing();
+  await db.insert(s.motivationalQuotes).values([...QUOTES, ...WHY_QUOTES]).onConflictDoNothing();
   await db.insert(s.financialGlossary).values(GLOSSARY.map((g) => ({ term: g.term, acronym: g.acronym ?? null, definition: g.definition, category: g.category, subjectId: subjectId(g.subject), example: g.example ?? null, source: 'Projeto Aprovação' })))
     .onConflictDoUpdate({ target: s.financialGlossary.term, set: { definition: sql`excluded.definition`, category: sql`excluded.category`, acronym: sql`excluded.acronym` } });
   const mf = subjectId('matematica-financeira'); const mat = subjectId('matematica');

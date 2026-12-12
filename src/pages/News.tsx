@@ -6,6 +6,7 @@ import { Card, PageHeader, Badge, EmptyState, PageLoader, Button, Dialog, Dialog
 import { useMe } from '@/components/AppLayout';
 import { fmtDate } from '@/lib/utils';
 import { useContest } from '@/hooks/useContest';
+import { ContestUpdatesSection } from '@/components/ContestUpdates';
 
 const SL_TOPICS = ['Gestão pública municipal', 'Santa Luzia/MG', 'Licitações e contratos', 'Orçamento e LRF', 'Gestão de pessoas no setor público', 'Transformação digital no governo', 'Legislação'];
 const BB_TOPICS = ['Os bancos na era digital', 'Open Finance', 'Pix e arranjos de pagamento', 'Drex e moedas digitais', 'Política monetária', 'Sustentabilidade (ESG)', 'Segurança cibernética', 'Regulação do SFN', 'Fintechs e bancos digitais'];
@@ -24,6 +25,7 @@ export default function News() {
           <Field label="Link"><Input value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} placeholder="https://" /></Field>
           <Field label="Tema"><select className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm" value={f.topic} onChange={(e) => setF({ ...f, topic: e.target.value })}>{TOPICS.map((t) => <option key={t}>{t}</option>)}</select></Field>
           <Button className="w-full" disabled={!f.title || !f.summary || !f.source} loading={add.isPending} onClick={() => add.mutate()}>Salvar</Button></div></DialogContent></Dialog>} />
+    <ContestUpdatesSection />
     <div className="mb-6 flex flex-wrap gap-1.5">{TOPICS.map((t) => <Badge key={t} variant="muted">{t}</Badge>)}</div>
     {q.isLoading ? <PageLoader /> : !q.data?.length ? <EmptyState icon={Newspaper} title="Nenhuma notícia registrada" description="As notícias são cadastradas a partir de fontes verificáveis — nada é inventado. Use os temas acima e o Mentor IA para estudar os conceitos." /> :
     <div className="grid gap-3 md:grid-cols-2">{q.data.map((n) => <Card key={n.id} className="p-5"><div className="mb-1 flex items-center gap-2 text-xs"><Badge>{n.topic}</Badge><span className="text-muted">{n.source} · {fmtDate(n.published_at, { day: '2-digit', month: 'short', year: 'numeric' })}</span></div>

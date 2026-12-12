@@ -9,6 +9,7 @@ import { daysUntil, num, pct } from '@/lib/utils';
 import { useMe } from '@/components/AppLayout';
 import { BBMark } from '@/components/Logo';
 import { useContest } from '@/hooks/useContest';
+import { ContestUpdatesBanner } from '@/components/ContestUpdates';
 
 interface Dash {
   level: { xp_total: number; level: number; streak_days: number; best_streak: number; nextLevelXp: number; currentLevelXp: number };
@@ -78,6 +79,7 @@ export default function Dashboard() {
         </div>
       </div>
     </section>
+    <ContestUpdatesBanner />
 
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {d ? <>

@@ -1,3 +1,5 @@
+import { WHY_THEME, WHY_SERVIDOR_THEME } from '../../database/seed/why-quotes';
+import { NEWS_CONFIG, fetchContestUpdates } from '../lib/contest-news';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { sql } from 'drizzle-orm';
@@ -102,10 +104,21 @@ core.get('/dashboard', async (c) => {
 core.get('/quotes/today', async (c) => {
   const db = c.get('db');
   const offset = Number(c.req.query('offset') ?? 0) || 0;
-  const all = (await db.execute(sql`select id, text, theme from motivational_quotes where active ${c.get('contest').kind === 'bancario' ? sql`` : sql`and theme <> 'carreira bancária'`} order by id`)).rows as Array<{ id: number; text: string; theme: string }>;
+  const all = (await db.execute(sql`select id, text, theme from motivational_quotes where active and theme not in (${WHY_THEME}, ${WHY_SERVIDOR_THEME}) ${c.get('contest').kind === 'bancario' ? sql`` : sql`and theme <> 'carreira bancária'`} order by id`)).rows as Array<{ id: number; text: string; theme: string }>;
   if (!all.length) return c.json(null);
   const dayNumber = Math.floor(new Date(`${todayBR()}T00:00:00Z`).getTime() / 86_400_000);
   const idx = (((dayNumber + offset) % all.length) + all.length) % all.length;
+  return c.json({ ...all[idx], index: idx + 1, total: all.length });
+});
+
+/** Frases de impacto da aba “Por que eu quero passar?” (rotação determinística; ?offset alterna). */
+core.get('/quotes/why', async (c) => {
+  const offset = Number(c.req.query('offset') ?? 0) || 0;
+  const servidor = c.get('contest').kind !== 'bancario';
+  const all = (await c.get('db').execute(sql`select id, text, theme from motivational_quotes where active and (theme = ${WHY_THEME} ${servidor ? sql`or theme = ${WHY_SERVIDOR_THEME}` : sql``}) order by id`)).rows as Array<{ id: number; text: string; theme: string }>;
+  if (!all.length) return c.json(null);
+  const dayNumber = Math.floor(new Date(`${todayBR()}T00:00:00Z`).getTime() / 86_400_000);
+  const idx = ((((dayNumber * 7) + offset) % all.length) + all.length) % all.length;
   return c.json({ ...all[idx], index: idx + 1, total: all.length });
 });
 
@@ -159,6 +172,42 @@ core.get('/exams', async (c) => c.json((await c.get('db').execute(sql`select e.*
      'imported', (select count(*) from questions q where q.exam_paper_id = ep.id and q.status <> 'draft'))), '[]'::json) from exam_papers ep where ep.exam_id = e.id) papers,
   (select coalesce(json_agg(n), '[]'::json) from exam_notices n where n.exam_id = e.id) notices
   from exams e join institutions i on i.id = e.institution_id left join institutions b on b.id = e.board_id where e.contest_id = ${c.get('contest').id} order by e.year desc`)).rows));
+/**
+ * Atualizações do concurso ativo. Ao abrir a aba de notícias, busca novidades nas fontes públicas
+ * (no máximo a cada 30 min; “verificar agora” a cada 3 min). A reserva atômica em contests.news_checked_at
+ * evita buscas duplicadas em paralelo.
+ */
+core.get('/contest-updates', async (c) => {
+  const db = c.get('db'); const contest = c.get('contest');
+  const force = c.req.query('refresh') === '1';
+  const wait = force ? sql`interval '3 minutes'` : sql`interval '30 minutes'`;
+  let fetched = false; let failures = 0;
+  if (NEWS_CONFIG[contest.slug]) {
+    const claim = (await db.execute(sql`update contests set news_checked_at = now() where id = ${contest.id} and (news_checked_at is null or news_checked_at < now() - ${wait}) returning id`)).rows;
+    if (claim.length) {
+      const r = await fetchContestUpdates(contest.slug);
+      fetched = true; failures = r.failures;
+      if (r.items.length) {
+        await db.execute(sql`insert into contest_updates (contest_id, title, url, source, official, published_at)
+          select ${contest.id}, x.title, x.url, x.source, x.official, x.published_at::timestamptz
+          from jsonb_to_recordset(${JSON.stringify(r.items.map((i) => ({ title: i.title, url: i.url, source: i.source, official: i.official, published_at: i.publishedAt })))}::jsonb)
+            as x(title text, url text, source text, official boolean, published_at text)
+          on conflict (contest_id, url) do update set title = excluded.title, published_at = coalesce(excluded.published_at, contest_updates.published_at)`);
+      } else if (failures) {
+        // nenhuma fonte respondeu: libera nova tentativa no próximo acesso
+        await db.execute(sql`update contests set news_checked_at = null where id = ${contest.id}`);
+      }
+    }
+  }
+  const rows = (await db.execute(sql`with base as (select min(created_at) as first_seen from contest_updates where contest_id = ${contest.id})
+    select u.id, u.title, u.url, u.source, u.official, u.published_at, u.created_at,
+      (u.created_at > base.first_seen + interval '2 minutes' and u.created_at > now() - interval '7 days') as is_new
+    from contest_updates u, base where u.contest_id = ${contest.id}
+    order by u.official desc, u.published_at desc nulls last, u.id desc limit 60`)).rows;
+  const checked = (await db.execute(sql`select news_checked_at from contests where id = ${contest.id}`)).rows[0] as { news_checked_at: string | null } | undefined;
+  return c.json({ supported: Boolean(NEWS_CONFIG[contest.slug]), checkedAt: checked?.news_checked_at ?? null, fetched, failures, items: rows });
+});
+
 core.get('/news', async (c) => c.json((await c.get('db').execute(sql`select * from financial_news where contest_id = ${c.get('contest').id} order by published_at desc nulls last, id desc limit 50`)).rows));
 
 /** Raio-X da banca + ranking de incidência: calculados a partir das questões oficiais importadas. */

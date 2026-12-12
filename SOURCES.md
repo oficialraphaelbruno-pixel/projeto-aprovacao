@@ -31,6 +31,10 @@ Questões que dependiam de figuras ou frações desenhadas foram importadas como
 - Logomarca: obtida da página oficial; usada só como identificação visual do perfil de estudos (sem vínculo com a Prefeitura).
 - Nenhuma questão oficial da banca foi inventada; o banco de questões da Prefeitura começa vazio.
 
+## Novidades automáticas dos concursos
+- Página oficial da COTEC/FADENOR (documentos do concurso 36 — Santa Luzia) e RSS público do Google Notícias (buscas por BB escriturário, Caixa técnico bancário e Prefeitura de Santa Luzia/MG).
+- Só manchete, fonte, data e link são exibidos; nada é reescrito por IA. Configuração em `worker/lib/contest-news.ts`.
+
 ## Conteúdo autoral do projeto
 Glossário (79 termos), fórmulas (23), conteúdo dos jogos e 50 frases motivacionais foram redigidos para o projeto a partir de conceitos públicos do SFN
 e da legislação (Lei 13.709/2018 – LGPD; Lei 8.078/1990 – CDC; Lei 9.613/1998 – lavagem de dinheiro; Súmula 297/STJ). Valores voláteis (ex.: limite do FGC) indicam “conferir norma vigente”.

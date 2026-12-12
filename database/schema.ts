@@ -31,6 +31,7 @@ export const contests = pgTable('contests', {
   info: jsonb('info'), // estrutura da prova, links oficiais, datas
   sort: integer('sort').notNull().default(0),
   active: boolean('active').notNull().default(true),
+  newsCheckedAt: timestamp('news_checked_at', { withTimezone: true }),
 });
 const contestRef = () => integer('contest_id').references(() => contests.id, { onDelete: 'cascade' });
 
@@ -806,6 +807,18 @@ export const financialNews = pgTable('financial_news', {
   publishedAt: date('published_at'),
   createdAt: createdAt(),
 });
+
+/** Notícias sobre o próprio concurso (edital, inscrições, provas, resultados), buscadas automaticamente em feeds públicos. */
+export const contestUpdates = pgTable('contest_updates', {
+  id: serial('id').primaryKey(),
+  contestId: integer('contest_id').notNull().references(() => contests.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  url: text('url').notNull(),
+  source: text('source'),
+  official: boolean('official').notNull().default(false),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex('contest_updates_url_uq').on(t.contestId, t.url), index('contest_updates_recent_idx').on(t.contestId, t.publishedAt)]);
 
 export const mindMaps = pgTable('mind_maps', {
   contestId: contestRef(),
