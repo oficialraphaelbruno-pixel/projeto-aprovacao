@@ -48,14 +48,20 @@ export async function ensureMissions(db: Db, userId: string) {
  * Registra atividade: XP, estatística diária, sequência, missões e conquistas.
  * Executa poucas queries agregadas para economizar compute do Neon.
  */
-export async function recordActivity(db: Db, userId: string, opts: { xp: number; reason: string; refType?: string; refId?: string | number; metric?: Metric; amount?: number; correct?: number; }) {
+/**
+ * Registra uma atividade: XP, estatística diária, missões e sequência — tudo em um único comando SQL.
+ * `also` soma métricas extras da mesma atividade (ex.: uma partida da Arena também conta minutos e questões).
+ */
+export async function recordActivity(db: Db, userId: string, opts: { xp: number; reason: string; refType?: string; refId?: string | number; metric?: Metric; amount?: number; correct?: number; also?: Partial<Record<Metric, number>> }) {
   const day = todayBR();
   const yesterday = addDays(day, -1);
   const amount = opts.amount ?? 1;
-  const stat = { minutes: 0, questions: 0, correct: opts.correct ?? 0, flashcards: 0 };
-  if (opts.metric === 'minutes') stat.minutes = amount;
-  if (opts.metric === 'questions') stat.questions = amount;
-  if (opts.metric === 'flashcards') stat.flashcards = amount;
+  const amounts: Partial<Record<Metric, number>> = {};
+  for (const [k, v] of Object.entries(opts.also ?? {}) as Array<[Metric, number]>) if (v > 0) amounts[k] = (amounts[k] ?? 0) + v;
+  if (opts.metric) amounts[opts.metric] = (amounts[opts.metric] ?? 0) + amount;
+  const stat = { minutes: amounts.minutes ?? 0, questions: amounts.questions ?? 0, correct: opts.correct ?? 0, flashcards: amounts.flashcards ?? 0 };
+  const metricRows = Object.entries(amounts) as Array<[Metric, number]>;
+  const metricValues = metricRows.length ? sql.join(metricRows.map(([m, v]) => sql`(${m}::text, ${v}::int)`), sql`, `) : sql`('__none__'::text, 0)`;
 
   await ensureMissions(db, userId);
   const res = await db.execute(sql`
@@ -70,11 +76,12 @@ export async function recordActivity(db: Db, userId: string, opts: { xp: number;
         correct = study_statistics.correct + excluded.correct, flashcards = study_statistics.flashcards + excluded.flashcards, xp = study_statistics.xp + excluded.xp
       returning 1
     ), mis as (
-      update daily_tasks set progress = least(target, progress + ${amount}),
-        completed_at = case when completed_at is null and progress + ${amount} >= target then now() else completed_at end
-      where user_id = ${userId} and metric = ${opts.metric ?? '__none__'} and completed_at is null
-        and ((period = 'daily' and period_start = ${day}::date) or (period = 'weekly' and period_start = ${weekStartBR()}::date))
-      returning title, xp_reward, completed_at
+      update daily_tasks dt set progress = least(dt.target, dt.progress + v.amt),
+        completed_at = case when dt.completed_at is null and dt.progress + v.amt >= dt.target then now() else dt.completed_at end
+      from (values ${metricValues}) as v(metric, amt)
+      where dt.user_id = ${userId} and dt.metric = v.metric and dt.completed_at is null
+        and ((dt.period = 'daily' and dt.period_start = ${day}::date) or (dt.period = 'weekly' and dt.period_start = ${weekStartBR()}::date))
+      returning dt.title, dt.xp_reward, dt.completed_at
     )
     insert into user_levels (user_id, xp_total, level, streak_days, best_streak, last_active_date)
     values (${userId}, ${opts.xp} + coalesce((select sum(xp_reward) from mis where completed_at is not null), 0), 1, 1, 1, ${day}::date)

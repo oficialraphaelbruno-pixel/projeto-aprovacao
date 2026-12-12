@@ -113,6 +113,20 @@ run('API (integração com Neon dev)', () => {
     const calc = await call<{ xpGained: number }>('POST', '/games/desafio-do-mercado/sessions', { score: 500, correct: 5, wrong: 5, maxStreak: 3, durationSeconds: 90, results: Array.from({ length: 10 }, (_, i) => ({ gameQuestionId: i % 2 ? 0 : null, refType: 'game', correct: i < 5 })) });
     expect(calc.status).toBe(200); expect(calc.json.xpGained).toBe(36);
   });
+  it('partidas da Arena contam minutos e questões no painel do próprio concurso', async () => {
+    type D = { today: { minutes: number; questions: number; correct: number; games: number }; last14: Array<{ minutes: number; questions: number }> };
+    const SL = 'prefeitura-santa-luzia';
+    const before = await call<D>('GET', '/dashboard', undefined, token, SL); const bbBefore = await call<D>('GET', '/dashboard');
+    const r = await call('POST', '/games/desafio-das-siglas/sessions', { score: 400, correct: 6, wrong: 2, maxStreak: 4, durationSeconds: 120, results: [] }, token, SL);
+    expect(r.status).toBe(200);
+    const after = await call<D>('GET', '/dashboard', undefined, token, SL); const bbAfter = await call<D>('GET', '/dashboard');
+    expect(after.json.today.questions - before.json.today.questions).toBe(8);
+    expect(after.json.today.correct - before.json.today.correct).toBe(6);
+    expect(after.json.today.minutes - before.json.today.minutes).toBe(2);
+    expect(after.json.today.games - before.json.today.games).toBe(1);
+    expect(after.json.last14.at(-1)!.questions - before.json.last14.at(-1)!.questions).toBe(8);
+    expect(bbAfter.json.today.questions).toBe(bbBefore.json.today.questions);
+  });
   it('planejamento: sessão guiada e plano/ciclo algorítmicos', async () => {
     const g = await call<{ blocks: Array<{ minutes: number }> }>('POST', '/study-sessions/guided', { minutes: 30 });
     expect(g.status).toBe(201); expect(g.json.blocks.reduce((s, b) => s + b.minutes, 0)).toBeLessThanOrEqual(30);

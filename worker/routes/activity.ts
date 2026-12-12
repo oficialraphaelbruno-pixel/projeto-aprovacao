@@ -141,7 +141,7 @@ activity.post('/games/:slug/sessions', async (c) => {
   }
   // XP proporcional ao desempenho: base + acertos + bônus de sequência, com teto por partida (anti-farm)
   const xpGained = gameXp(correct, Math.min(b.maxStreak, correct));
-  const act = await recordActivity(db, u.id, { xp: xpGained, reason: `Arena: ${slug}`, refType: 'game', refId: sid, metric: 'games' });
+  const act = await recordActivity(db, u.id, { xp: xpGained, reason: `Arena: ${slug}`, refType: 'game', refId: sid, metric: 'games', correct, also: { questions: correct + wrong, minutes: Math.round(b.durationSeconds / 60) } });
   const best = await db.execute(sql`select max(score) best from game_sessions where user_id = ${u.id} and game_slug = ${slug} and contest_id = ${c.get('contest').id}`);
   return c.json({ sessionId: sid, best: Number((best.rows[0] as { best: number }).best), xpGained, activity: act });
 });

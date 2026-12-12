@@ -58,20 +58,33 @@ core.get('/dashboard', async (c) => {
   const aIn = sql`question_id in (select q.id from questions q join subjects s on s.id = q.subject_id where s.contest_id = ${cid})`;
   await ensureMissions(db, u.id);
   const day = todayBR();
+  // Partidas da Arena contam como estudo: minutos jogados e itens respondidos (acertos + erros), no concurso ativo.
+  const gOn = (d: ReturnType<typeof sql>) => sql`gs.user_id = ${u.id} and gs.contest_id = ${cid} and gs.finished_at is not null and (gs.finished_at at time zone 'America/Sao_Paulo')::date = ${d}`;
+  const gMin = sql`coalesce(sum(round(gs.duration_seconds / 60.0)), 0)::int`;
+  const gQ = sql`coalesce(sum(gs.correct + gs.wrong), 0)::int`;
+  const gC = sql`coalesce(sum(gs.correct), 0)::int`;
   const [main, pending, readiness, weak] = await Promise.all([
     db.execute(sql`
       select
         (select row_to_json(l) from (select xp_total, level, streak_days, best_streak, last_active_date from user_levels where user_id = ${u.id}) l) level,
         (select row_to_json(t) from (select
-          (select coalesce(sum(actual_minutes), 0) from study_sessions where user_id = ${u.id} and contest_id = ${cid} and (started_at at time zone 'America/Sao_Paulo')::date = ${day}::date) minutes,
-          (select count(*) from question_attempts a where a.user_id = ${u.id} and a.${aIn} and (a.created_at at time zone 'America/Sao_Paulo')::date = ${day}::date) questions,
-          (select count(*) filter (where a.is_correct) from question_attempts a where a.user_id = ${u.id} and a.${aIn} and (a.created_at at time zone 'America/Sao_Paulo')::date = ${day}::date) correct,
+          (select coalesce(sum(actual_minutes), 0) from study_sessions where user_id = ${u.id} and contest_id = ${cid} and (started_at at time zone 'America/Sao_Paulo')::date = ${day}::date)
+            + (select ${gMin} from game_sessions gs where ${gOn(sql`${day}::date`)}) minutes,
+          (select count(*) from question_attempts a where a.user_id = ${u.id} and a.${aIn} and (a.created_at at time zone 'America/Sao_Paulo')::date = ${day}::date)
+            + (select ${gQ} from game_sessions gs where ${gOn(sql`${day}::date`)}) questions,
+          (select count(*) filter (where a.is_correct) from question_attempts a where a.user_id = ${u.id} and a.${aIn} and (a.created_at at time zone 'America/Sao_Paulo')::date = ${day}::date)
+            + (select ${gC} from game_sessions gs where ${gOn(sql`${day}::date`)}) correct,
+          (select ${gQ} from game_sessions gs where ${gOn(sql`${day}::date`)}) game_questions,
+          (select count(*) from game_sessions gs where ${gOn(sql`${day}::date`)}) games,
           (select count(*) from flashcard_reviews fr join flashcards f on f.id = fr.flashcard_id join flashcard_decks d on d.id = f.deck_id where fr.user_id = ${u.id} and d.contest_id = ${cid} and (fr.reviewed_at at time zone 'America/Sao_Paulo')::date = ${day}::date) flashcards) t) today,
         (select coalesce(json_agg(x order by x.day), '[]'::json) from (
           select g.day::date::text as day,
-            (select coalesce(sum(actual_minutes), 0) from study_sessions ss where ss.user_id = ${u.id} and ss.contest_id = ${cid} and (ss.started_at at time zone 'America/Sao_Paulo')::date = g.day::date) minutes,
-            (select count(*) from question_attempts a where a.user_id = ${u.id} and a.${aIn} and (a.created_at at time zone 'America/Sao_Paulo')::date = g.day::date) questions,
-            (select count(*) filter (where a.is_correct) from question_attempts a where a.user_id = ${u.id} and a.${aIn} and (a.created_at at time zone 'America/Sao_Paulo')::date = g.day::date) correct
+            (select coalesce(sum(actual_minutes), 0) from study_sessions ss where ss.user_id = ${u.id} and ss.contest_id = ${cid} and (ss.started_at at time zone 'America/Sao_Paulo')::date = g.day::date)
+              + (select ${gMin} from game_sessions gs where ${gOn(sql`g.day::date`)}) minutes,
+            (select count(*) from question_attempts a where a.user_id = ${u.id} and a.${aIn} and (a.created_at at time zone 'America/Sao_Paulo')::date = g.day::date)
+              + (select ${gQ} from game_sessions gs where ${gOn(sql`g.day::date`)}) questions,
+            (select count(*) filter (where a.is_correct) from question_attempts a where a.user_id = ${u.id} and a.${aIn} and (a.created_at at time zone 'America/Sao_Paulo')::date = g.day::date)
+              + (select ${gC} from game_sessions gs where ${gOn(sql`g.day::date`)}) correct
           from generate_series(${day}::date - 13, ${day}::date, interval '1 day') g(day)) x) last14,
         (select coalesce(json_agg(x order by x.sort), '[]'::json) from (select s.slug, s.name, s.color, s.sort, s.exam_questions, coalesce(sp.attempts, 0) attempts, coalesce(sp.correct, 0) correct
           from subjects s left join subject_performance sp on sp.subject_id = s.id and sp.user_id = ${u.id} where s.contest_id = ${cid}) x) subjects,

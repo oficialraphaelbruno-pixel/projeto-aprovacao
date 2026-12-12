@@ -13,7 +13,7 @@ import { ContestUpdatesBanner } from '@/components/ContestUpdates';
 
 interface Dash {
   level: { xp_total: number; level: number; streak_days: number; best_streak: number; nextLevelXp: number; currentLevelXp: number };
-  today: { minutes: number; questions: number; correct: number; flashcards: number; xp: number } | null;
+  today: { minutes: number; questions: number; correct: number; flashcards: number; xp: number; games?: number; game_questions?: number } | null;
   last14: Array<{ day: string; minutes: number; questions: number; correct: number }>;
   subjects: Array<{ slug: string; name: string; color: string; exam_questions: number; attempts: number; correct: number }>;
   missions: Array<{ id: number; period: string; title: string; target: number; progress: number; xp_reward: number; completed_at: string | null }>;
@@ -83,8 +83,8 @@ export default function Dashboard() {
 
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {d ? <>
-        <Stat label="Hoje" value={`${d.today?.minutes ?? 0} min`} hint={`Meta: ${d.profile?.daily_minutes ?? 120} min`} icon={Clock} />
-        <Stat label="Questões hoje" value={num(d.today?.questions ?? 0)} hint={`Acerto ${pct(todayAcc)}`} icon={Target} tone="success" />
+        <Stat label="Hoje" value={`${d.today?.minutes ?? 0} min`} hint={`Meta: ${d.profile?.daily_minutes ?? 120} min${d.today?.games ? ` · ${d.today.games} partida(s) na Arena` : ''}`} icon={Clock} />
+        <Stat label="Questões hoje" value={num(d.today?.questions ?? 0)} hint={`Acerto ${pct(todayAcc)}${d.today?.game_questions ? ` · ${d.today.game_questions} na Arena` : ''}`} icon={Target} tone="success" />
         <Stat label="Revisões pendentes" value={num(due)} hint={`${d.pending.flashcards_new} cartões novos`} icon={Brain} tone={due > 0 ? 'danger' : 'default'} />
         <Stat label={`Nível ${lvl?.level ?? 1}`} value={`${num(lvl?.xp_total ?? 0)} XP`} hint={<Progress value={lvlPct} className="mt-1.5 h-1.5" barClassName="from-amber-400 to-yellow-600" />} icon={Trophy} tone="gold" />
       </> : Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)}
@@ -92,7 +92,7 @@ export default function Dashboard() {
 
     <div className="grid gap-6 lg:grid-cols-3">
       <Card className="lg:col-span-2">
-        <CardHeader className="flex-row items-center justify-between"><div><CardTitle>Ritmo dos últimos 14 dias</CardTitle><CardDescription>Minutos estudados e questões resolvidas</CardDescription></div></CardHeader>
+        <CardHeader className="flex-row items-center justify-between"><div><CardTitle>Ritmo dos últimos 14 dias</CardTitle><CardDescription>Minutos estudados e questões resolvidas (inclui as partidas da Arena)</CardDescription></div></CardHeader>
         <CardContent>{d ? <ActivityArea data={d.last14} /> : <Skeleton className="h-56" />}</CardContent>
       </Card>
       <Card>
