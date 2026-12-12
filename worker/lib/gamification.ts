@@ -5,8 +5,13 @@ import { todayBR, weekStartBR, addDays } from './dates';
 
 export const XP_RULES = {
   questionCorrect: 10, questionWrong: 2, flashcardReview: 3, simulationFinished: 50, focusMinute: 1,
-  gameCorrect: 2, gameFinished: 5, mission: 0, essay: 30,
+  gameCorrect: 4, gameFinished: 10, gameStreakBonus: 2, gameMaxXp: 80, mission: 0, essay: 30,
 } as const;
+
+/** XP de uma partida da Arena: 10 de base + 4 por acerto + 2 por acerto seguido (até 10), limitado a 80 por partida. */
+export function gameXp(correct: number, maxStreak: number) {
+  return Math.min(XP_RULES.gameMaxXp, XP_RULES.gameFinished + correct * XP_RULES.gameCorrect + Math.min(maxStreak, 10) * XP_RULES.gameStreakBonus);
+}
 
 /** Nível n exige 100·n·(n−1)/2·1.5 XP acumulado (curva suave). */
 export function levelForXp(xp: number) { let level = 1; while (xpForLevel(level + 1) <= xp) level++; return level; }

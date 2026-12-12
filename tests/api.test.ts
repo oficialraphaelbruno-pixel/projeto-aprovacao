@@ -101,6 +101,11 @@ run('API (integração com Neon dev)', () => {
     const c = await call<{ items: Array<{ id: number }> }>('GET', '/games/desafio-das-siglas/content?n=5'); expect(c.json.items.length).toBe(5);
     const s = await call<{ sessionId: number; best: number }>('POST', '/games/desafio-das-siglas/sessions', { score: 300, correct: 2, wrong: 1, maxStreak: 2, durationSeconds: 30, results: c.json.items.slice(0, 3).map((x, i) => ({ gameQuestionId: x.id, refType: 'game', correct: i < 2 })) });
     expect(s.status).toBe(200); expect(s.json.best).toBeGreaterThanOrEqual(300);
+    // XP proporcional: 10 + 2 acertos×4 + sequência 2×2 = 22
+    expect((s.json as unknown as { xpGained: number }).xpGained).toBe(22);
+    // Desafio do Mercado: itens gerados no navegador (sem id no banco) não podem quebrar o salvamento
+    const calc = await call<{ xpGained: number }>('POST', '/games/desafio-do-mercado/sessions', { score: 500, correct: 5, wrong: 5, maxStreak: 3, durationSeconds: 90, results: Array.from({ length: 10 }, (_, i) => ({ gameQuestionId: i % 2 ? 0 : null, refType: 'game', correct: i < 5 })) });
+    expect(calc.status).toBe(200); expect(calc.json.xpGained).toBe(36);
   });
   it('planejamento: sessão guiada e plano/ciclo algorítmicos', async () => {
     const g = await call<{ blocks: Array<{ minutes: number }> }>('POST', '/study-sessions/guided', { minutes: 30 });

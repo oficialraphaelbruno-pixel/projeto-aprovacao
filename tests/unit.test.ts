@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { review, preview, retrievability } from '../worker/lib/fsrs';
 import { chunkPages, cleanText } from '../worker/lib/chunk';
-import { levelForXp, xpForLevel } from '../worker/lib/gamification';
+import { levelForXp, xpForLevel, gameXp } from '../worker/lib/gamification';
 import { costBrl, type AiConfig } from '../worker/lib/budget';
 import { buildSimulationReport } from '../worker/lib/services';
 import { todayBR, weekStartBR, addDays } from '../worker/lib/dates';
@@ -35,6 +35,7 @@ describe('segmentação de texto', () => {
 });
 
 describe('gamificação', () => {
+  it('XP da Arena é proporcional e tem teto', () => { expect(gameXp(0, 0)).toBe(10); expect(gameXp(11, 8)).toBe(70); expect(gameXp(40, 40)).toBe(80); });
   it('curva de níveis é monotônica', () => {
     expect(levelForXp(0)).toBe(1); expect(levelForXp(xpForLevel(5))).toBe(5); expect(levelForXp(xpForLevel(5) - 1)).toBe(4);
   });

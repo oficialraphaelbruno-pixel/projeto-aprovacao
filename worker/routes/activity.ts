@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { sql } from 'drizzle-orm';
 import type { AppEnv } from '../env';
 import * as svc from '../lib/services';
-import { recordActivity, XP_RULES, xpForLevel } from '../lib/gamification';
+import { recordActivity, XP_RULES, xpForLevel, gameXp } from '../lib/gamification';
 import { notFound, badRequest } from '../lib/errors';
 import { searchMaterials } from '../lib/rag';
 
@@ -121,15 +121,17 @@ activity.post('/games/:slug/sessions', async (c) => {
     values (${u.id}, ${slug}, ${Math.min(b.score, (correct + 1) * 500)}, ${correct}, ${wrong}, ${Math.min(b.maxStreak, correct)}, ${b.durationSeconds}, now() - make_interval(secs => ${b.durationSeconds}), now()) returning id`);
   const sid = Number((s.rows[0] as { id: number }).id);
   if (b.results.length) {
-    await db.execute(sql`insert into game_results (session_id, game_question_id, ref_type, ref_id, correct, time_ms) values ${sql.join(b.results.map((r) => sql`(${sid}, ${r.refType === 'game' || !r.refType ? r.gameQuestionId ?? r.refId ?? null : null}, ${r.refType ?? 'game'}, ${r.refId ?? null}, ${r.correct}, ${r.timeMs ?? null})`), sql`, `)}`);
+    await db.execute(sql`insert into game_results (session_id, game_question_id, ref_type, ref_id, correct, time_ms) values ${sql.join(b.results.map((r) => sql`(${sid}, (select id from game_questions where id = ${r.refType === 'game' || !r.refType ? r.gameQuestionId ?? r.refId ?? null : null}::int), ${r.refType ?? 'game'}, ${r.refId ?? null}, ${r.correct}, ${r.timeMs ?? null})`), sql`, `)}`);
     // Erros em jogos alimentam a revisão espaçada (termos do glossário e questões)
     for (const r of b.results.filter((x) => !x.correct && x.refId && (x.refType === 'glossary' || x.refType === 'question' || x.refType === 'formula'))) {
       await svc.scheduleReview(db, u.id, r.refType as 'glossary' | 'question' | 'formula', r.refId!);
     }
   }
-  const act = await recordActivity(db, u.id, { xp: XP_RULES.gameFinished + correct * XP_RULES.gameCorrect, reason: `Arena: ${slug}`, refType: 'game', refId: sid, metric: 'games' });
+  // XP proporcional ao desempenho: base + acertos + bônus de sequência, com teto por partida (anti-farm)
+  const xpGained = gameXp(correct, Math.min(b.maxStreak, correct));
+  const act = await recordActivity(db, u.id, { xp: xpGained, reason: `Arena: ${slug}`, refType: 'game', refId: sid, metric: 'games' });
   const best = await db.execute(sql`select max(score) best from game_sessions where user_id = ${u.id} and game_slug = ${slug}`);
-  return c.json({ sessionId: sid, best: Number((best.rows[0] as { best: number }).best), activity: act });
+  return c.json({ sessionId: sid, best: Number((best.rows[0] as { best: number }).best), xpGained, activity: act });
 });
 
 /* ───────── Anotações, resumos, mapas mentais ───────── */
