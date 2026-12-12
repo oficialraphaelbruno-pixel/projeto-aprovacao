@@ -12,6 +12,8 @@ import { useTheme } from '@/hooks/useTheme';
 import { Logo } from './Logo';
 import { useContest } from '@/hooks/useContest';
 import { Landmark, Building2 } from 'lucide-react';
+import { PomodoroProvider } from '@/hooks/usePomodoro';
+import { MiniPomodoro } from '@/components/MiniPomodoro';
 import { PageLoader } from './ui';
 
 const ChatWidget = lazy(() => import('./ChatWidget'));
@@ -73,7 +75,7 @@ export function AppLayout() {
   const dark = theme === 'dark' || (theme === 'system' && typeof window !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches);
   const hideChat = loc.pathname.startsWith('/mentor') || /^\/simulados\/\d+/.test(loc.pathname);
 
-  return <div className="flex min-h-full">
+  return <PomodoroProvider><div className="flex min-h-full">
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col bg-navy text-white lg:flex">
       <div className="px-6 py-5"><Logo bb /></div>
       <div className="flex-1 overflow-y-auto scrollbar-thin"><Sidebar isAdmin={isAdmin} /></div>
@@ -110,5 +112,6 @@ export function AppLayout() {
       <button onClick={() => setOpen(true)} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-muted"><Menu className="size-5" />Mais</button>
     </nav>
     {!hideChat && <Suspense fallback={null}><ChatWidget /></Suspense>}
-  </div>;
+    <MiniPomodoro />
+  </div></PomodoroProvider>;
 }
