@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { pickModel, isReasoningModel } from '../worker/lib/openai';
 import { parseNewsRss, parseOfficialPage, decodeHtml, NEWS_CONFIG } from '../worker/lib/contest-news';
 import { review, preview, retrievability } from '../worker/lib/fsrs';
 import { chunkPages, cleanText } from '../worker/lib/chunk';
@@ -96,5 +97,18 @@ describe('novidades do concurso (parsers)', () => {
   });
   it('decodifica Latin-1 quando não é UTF-8', () => {
     expect(decodeHtml(new Uint8Array([0x45, 0x53, 0x50, 0x45, 0x43, 0xcd, 0x46, 0x49, 0x43, 0x41, 0xc7, 0xc3, 0x4f]).buffer)).toBe('ESPECÍFICAÇÃO');
+  });
+});
+
+describe('modelos da OpenAI (troca automática)', () => {
+  const ids = ['gpt-4o-mini', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-5-mini', 'gpt-5-nano-2025-08-07', 'gpt-5.1-mini', 'gpt-4o-realtime-preview', 'text-embedding-3-small', 'gpt-image-1', 'o4-mini'];
+  it('escolhe o equivalente mais novo da faixa', () => {
+    expect(pickModel(ids, 'chat')).toBe('gpt-5.1-mini');
+    expect(pickModel(ids, 'cheap')).toBe('gpt-4.1-nano');
+    expect(pickModel(ids, 'chat', ['gpt-5.1-mini'])).toBe('gpt-5-mini');
+    expect(pickModel(['text-embedding-3-small'], 'cheap')).toBeNull();
+  });
+  it('só envia reasoning para modelos de raciocínio', () => {
+    expect(isReasoningModel('gpt-5-nano')).toBe(true); expect(isReasoningModel('o4-mini')).toBe(true); expect(isReasoningModel('gpt-4.1-nano')).toBe(false);
   });
 });

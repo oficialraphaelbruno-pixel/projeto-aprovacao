@@ -726,6 +726,7 @@ export const aiUsageLogs = pgTable('ai_usage_logs', {
   costBrl: numeric('cost_brl', { precision: 12, scale: 4 }).notNull().default('0'),
   status: text('status').notNull(), // ok | error | blocked
   requestId: text('request_id'),
+  errorMessage: text('error_message'),
   createdAt: createdAt(),
 }, (t) => [index('ai_usage_logs_created_idx').on(t.createdAt)]);
 

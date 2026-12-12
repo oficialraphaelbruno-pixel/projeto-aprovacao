@@ -14,6 +14,7 @@ export interface AiConfig {
 }
 
 let cfgCache: { at: number; cfg: AiConfig } | null = null;
+export const clearAiConfigCache = () => { cfgCache = null; };
 export async function getAiConfig(db: Db, fresh = false): Promise<AiConfig> {
   if (!fresh && cfgCache && Date.now() - cfgCache.at < 60_000) return cfgCache.cfg;
   const r = await db.execute(sql`select s.*, coalesce((select json_object_agg(id, json_build_object('in', input_per_mtok, 'cached', cached_input_per_mtok, 'out', output_per_mtok)) from ai_models), '{}'::json) prices from ai_settings s where id = 1`);
@@ -49,12 +50,12 @@ export async function reserve(db: Db, cfg: AiConfig, amountBrl: number) {
 }
 
 /** Liquida a reserva com o custo real e registra o uso — tudo em uma única instrução SQL. */
-export async function settleAndLog(db: Db, res: { month: string; amountBrl: number }, entry: { userId: string | null; feature: string; model: string; inputTokens: number; cachedTokens: number; outputTokens: number; usd: number; brl: number; status: string; requestId?: string | null }) {
+export async function settleAndLog(db: Db, res: { month: string; amountBrl: number }, entry: { userId: string | null; feature: string; model: string; inputTokens: number; cachedTokens: number; outputTokens: number; usd: number; brl: number; status: string; requestId?: string | null; errorMessage?: string | null }) {
   await db.execute(sql`with s as (
       update ai_budget_ledger set reserved_brl = greatest(0, reserved_brl - ${res.amountBrl}), spent_brl = spent_brl + ${entry.brl}, updated_at = now() where month = ${res.month} returning 1
     ), l as (
-      insert into ai_usage_logs (user_id, feature, model, input_tokens, cached_tokens, output_tokens, cost_usd, cost_brl, status, request_id)
-      values (${entry.userId}, ${entry.feature}, ${entry.model}, ${entry.inputTokens}, ${entry.cachedTokens}, ${entry.outputTokens}, ${entry.usd}, ${entry.brl}, ${entry.status}, ${entry.requestId ?? null}) returning 1
+      insert into ai_usage_logs (user_id, feature, model, input_tokens, cached_tokens, output_tokens, cost_usd, cost_brl, status, request_id, error_message)
+      values (${entry.userId}, ${entry.feature}, ${entry.model}, ${entry.inputTokens}, ${entry.cachedTokens}, ${entry.outputTokens}, ${entry.usd}, ${entry.brl}, ${entry.status}, ${entry.requestId ?? null}, ${entry.errorMessage?.slice(0, 500) ?? null}) returning 1
     )
     insert into resource_usage (provider, metric, day, value) values ('openai', 'calls', current_date, 1)
     on conflict (provider, metric, day) do update set value = resource_usage.value + 1`);

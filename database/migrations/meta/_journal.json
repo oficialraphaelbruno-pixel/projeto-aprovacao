@@ -36,6 +36,13 @@
       "when": 1797092430395,
       "tag": "0004_game_sessions_in_statistics",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797093001423,
+      "tag": "0005_ai_usage_error",
+      "breakpoints": true
     }
   ]
 }
