@@ -17,3 +17,28 @@
 - Revisão de tópicos agendada automaticamente ao marcar “Revisado” na trilha.
 - Resumo de conversa por IA econômica a cada N mensagens (hoje: resumo algorítmico).
 - Testes de UI automatizados no CI (Playwright) e testes no workerd (`@cloudflare/vitest-pool-workers`).
+
+## Futuro: área de Idiomas (pedido do usuário, 12/12/2026)
+Objetivo: inglês (nível básico → foco em escrita, leitura e fala), alemão básico (números, palavras, frases), espanhol de manutenção (já médio/avançado).
+Aprender por jogos, frases curtas e situações do dia a dia, em vez de videoaulas longas.
+- **Estrutura**: reaproveitar o multiconcurso como uma área à parte, com `kind = 'idioma'` (abas Inglês / Alemão / Espanhol). Nada se mistura com as matérias dos concursos.
+- **Trilha por níveis (CEFR A1→B2)**:
+  - Conteúdo: números, vocabulário por tema, frases úteis, conjugação de verbos e regras de gramática com exemplos.
+  - Atividades geradas pela IA e revisadas antes de publicar (`origin = 'ai'`).
+- **Repetição espaçada (FSRS)** de palavras e frases, com os jogos atuais da Arena adaptados:
+  - memória
+  - combinar palavra com tradução
+  - completar a lacuna
+  - ordenar a frase
+  - verdadeiro ou falso
+  - ditado
+- **Desafio de fala** (o usuário aperta um botão e fala a frase mostrada):
+  1. Gravar o áudio no navegador (MediaRecorder).
+  2. Transcrever com a OpenAI (`gpt-4o-mini-transcribe`, ~US$ 0,003 por minuto). O reconhecimento de voz gratuito do Chrome fica como alternativa.
+  3. Calcular a nota algoritmicamente, palavra por palavra (sem IA), destacando as palavras erradas.
+  4. Ouvir a pronúncia certa com voz gerada pela OpenAI (`gpt-4o-mini-tts`), com áudio em cache para não pagar de novo.
+- **Escrita**: o usuário escreve um texto curto e a IA corrige com explicação dos erros (mesmo fluxo da Redação), dentro do orçamento mensal.
+- **Diálogos de filmes**:
+  - Situações inspiradas em cenas conhecidas (ex.: uma conversa “estilo Shrek”), mas com falas ORIGINAIS escritas para o app.
+  - Não copiar roteiros nem falas protegidas por direitos autorais, e não inventar falas atribuindo-as aos filmes.
+- **Custo**: R$ 0 de infraestrutura; só o consumo de IA, controlado pelo orçamento mensal que já existe.
