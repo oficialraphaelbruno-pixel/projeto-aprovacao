@@ -8,6 +8,7 @@ import { sql } from 'drizzle-orm';
 import type { AppEnv } from './env';
 import { createDb } from './lib/db';
 import { requireAuth } from './lib/auth';
+import { withContest } from './lib/contest';
 import { authProxy } from './lib/auth-proxy';
 import { handleError, HttpError } from './lib/errors';
 import { todayBR } from './lib/dates';
@@ -47,6 +48,7 @@ app.get('/health', async (c) => {
 app.all('/auth/*', authProxy);
 
 app.use('*', requireAuth);
+app.use('*', withContest);
 app.route('/', core);
 app.route('/', learning);
 app.route('/', activity);

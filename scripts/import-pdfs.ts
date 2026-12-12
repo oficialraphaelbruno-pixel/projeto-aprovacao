@@ -1,6 +1,6 @@
 /**
  * Importador LOCAL de PDFs (processamento pesado fora do Cloudflare Worker).
- * Uso: npm run import:pdfs -- "<pasta ou arquivo.pdf>" [--ocr] [--force]
+ * Uso: npm run import:pdfs -- "<pasta ou arquivo.pdf>" [--concurso banco-do-brasil|prefeitura-santa-luzia] [--ocr] [--force]
  *
  * Pipeline: identificação → SHA-256 → deduplicação → extração por página (pdf.js) → OCR opcional (tesseract CLI)
  *           → classificação por disciplina → segmentação → gravação no Neon (páginas + trechos) → job de embeddings.
@@ -18,7 +18,8 @@ import { chunkPages, cleanText } from '../worker/lib/chunk';
 import { MATERIAL_SUBJECT_HINTS } from '../database/seed/subjects';
 
 const args = process.argv.slice(2);
-const target = args.find((a) => !a.startsWith('--'));
+const CONTEST = args.includes('--concurso') ? args[args.indexOf('--concurso') + 1] : 'banco-do-brasil';
+const target = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--concurso');
 const OCR = args.includes('--ocr'); const FORCE = args.includes('--force');
 if (!target) { console.error('Uso: npm run import:pdfs -- "<pasta ou arquivo.pdf>" [--ocr] [--force]'); process.exit(1); }
 const sql = getScriptSql();
@@ -33,7 +34,16 @@ async function listPdfs(p: string): Promise<string[]> {
   return out;
 }
 
+const SL_HINTS: Array<{ match: RegExp; subject: string }> = [
+  { match: /portugu/i, subject: 'sl-lingua-portuguesa' }, { match: /racioc|lógic|logic/i, subject: 'sl-raciocinio-logico' },
+  { match: /inform[aá]tica|excel|word|windows|internet|seguran/i, subject: 'sl-informatica' },
+  { match: /legisla|constitui|lei org|estatuto|plano de carreira|organiza[cç][aã]o administrativa|processo administrativo/i, subject: 'sl-legislacao-geral' },
+];
 function classify(name: string) {
+  if (CONTEST !== 'banco-do-brasil') {
+    const hit = SL_HINTS.find((h) => h.match.test(name));
+    return { subject: hit?.subject ?? (CONTEST === 'prefeitura-santa-luzia' ? 'sl-conhecimentos-especificos' : null), topic: null as string | null };
+  }
   const hit = MATERIAL_SUBJECT_HINTS.find((h) => h.match.test(name));
   return { subject: hit?.subject ?? null, topic: hit?.topic ?? null };
 }
@@ -67,8 +77,8 @@ async function importOne(file: string, useOcr: boolean) {
     console.log(`↻ ${name}: retomando da página ${startPage}`);
   } else {
     if (existing.length && FORCE) await sql`delete from study_materials where id = ${existing[0].id}`;
-    const r = await sql`insert into study_materials (title, subject_id, file_name, file_hash, file_size, pages, status, classification)
-      values (${title}, (select id from subjects where slug = ${subject}), ${name}, ${hash}, ${buf.length}, ${doc.numPages}, 'extracting', ${JSON.stringify({ subject, topic, source: 'import_local', ocr: useOcr })}::jsonb) returning id`;
+    const r = await sql`insert into study_materials (title, contest_id, subject_id, file_name, file_hash, file_size, pages, status, classification)
+      values (${title}, (select id from contests where slug = ${CONTEST}), (select id from subjects where slug = ${subject}), ${name}, ${hash}, ${buf.length}, ${doc.numPages}, 'extracting', ${JSON.stringify({ subject, topic, source: 'import_local', ocr: useOcr })}::jsonb) returning id`;
     materialId = r[0].id;
     await sql`insert into processing_jobs (kind, status, material_id, label, total, checkpoint) values ('pdf_import', 'running', ${materialId}, ${title}, ${doc.numPages}, '{"page":0}'::jsonb)`;
   }
@@ -114,7 +124,9 @@ const files = await listPdfs(target);
 if (!files.length) { console.error('Nenhum PDF encontrado.'); process.exit(1); }
 const useOcr = OCR && hasTesseract();
 if (OCR && !useOcr) console.warn('⚠ --ocr solicitado, mas tesseract/pdftoppm não encontrados no PATH. Continuando sem OCR.');
-console.log(`Inventário: ${files.length} PDF(s)\n`);
+const contestRow = await sql`select id, name from contests where slug = ${CONTEST}`;
+if (!contestRow.length) { console.error(`Concurso desconhecido: ${CONTEST}`); process.exit(1); }
+console.log(`Concurso: ${contestRow[0].name}\nInventário: ${files.length} PDF(s)\n`);
 let failed = 0;
 for (const f of files) { try { await importOne(f, useOcr); } catch (e) { failed++; console.error(`\n✗ ${basename(f)}: ${(e as Error).message}`); } }
 console.log(`\nConcluído. ${files.length - failed} ok, ${failed} falha(s). Próximo passo: npm run embed`);

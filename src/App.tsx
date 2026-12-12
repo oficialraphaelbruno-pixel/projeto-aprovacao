@@ -3,9 +3,11 @@ import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { getToken, onAuthChange } from './lib/auth';
 import { PageLoader, Toaster } from './components/ui';
 import { AppLayout } from './components/AppLayout';
+import { ContestProvider, useContest } from './hooks/useContest';
 
 // Carregamento sob demanda: cada módulo vira um chunk separado (jogos, gráficos, PDF etc. só carregam quando usados).
 const Login = lazy(() => import('./pages/Login'));
+const ContestPicker = lazy(() => import('./pages/ContestPicker'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Tracks = lazy(() => import('./pages/Tracks'));
@@ -38,6 +40,15 @@ const AdminCosts = lazy(() => import('./pages/admin/Costs'));
 const AdminMaterials = lazy(() => import('./pages/admin/Materials'));
 const AdminSystem = lazy(() => import('./pages/admin/System'));
 
+/** Área autenticada: exige um concurso escolhido; cada concurso é uma área isolada. */
+function ContestGate() {
+  const { ready, needsChoice } = useContest();
+  if (!ready) return <div className="flex h-full items-center justify-center"><PageLoader /></div>;
+  if (needsChoice) return <ContestPicker />;
+  return <AppLayout />;
+}
+function Authed() { return <ContestProvider><ContestGate /></ContestProvider>; }
+
 function useAuthState() {
   const [state, setState] = useState<'loading' | 'in' | 'out'>('loading');
   useEffect(() => {
@@ -59,7 +70,8 @@ export default function App() {
         <Routes>
           <Route path="/login" element={auth === 'in' ? <Navigate to="/" replace /> : <Login />} />
           <Route path="/redefinir-senha" element={<ResetPassword />} />
-          <Route element={<AppLayout />}>
+          <Route path="/escolher-concurso" element={<ContestProvider><ContestPicker /></ContestProvider>} />
+          <Route element={<Authed />}>
             <Route index element={<Dashboard />} />
             <Route path="trilhas" element={<Tracks />} />
             <Route path="trilhas/:slug" element={<TrackDetail />} />

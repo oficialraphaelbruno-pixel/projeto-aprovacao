@@ -8,6 +8,7 @@ import { ActivityArea } from '@/components/LazyCharts';
 import { daysUntil, num, pct } from '@/lib/utils';
 import { useMe } from '@/components/AppLayout';
 import { BBMark } from '@/components/Logo';
+import { useContest } from '@/hooks/useContest';
 
 interface Dash {
   level: { xp_total: number; level: number; streak_days: number; best_streak: number; nextLevelXp: number; currentLevelXp: number };
@@ -32,14 +33,14 @@ const SHORTCUTS = [
 ];
 
 export default function Dashboard() {
-  const me = useMe();
+  const me = useMe(); const { active: contest } = useContest();
   const [offset, setOffset] = useState(0);
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api<Dash>('/dashboard') });
   const quote = useQuery({ queryKey: ['quote', offset], queryFn: () => api<Quote>(`/quotes/today?offset=${offset}`), staleTime: Infinity, placeholderData: (p) => p });
   if (q.error) return <ErrorState error={q.error} retry={() => q.refetch()} />;
   const d = q.data;
   const name = d?.profile?.display_name ?? me.data?.user.name?.split(' ')[0] ?? '';
-  const days = daysUntil(d?.profile?.exam_date);
+  const days = daysUntil(contest?.examDate ?? d?.profile?.exam_date);
   const lvl = d?.level;
   const lvlPct = lvl ? ((lvl.xp_total - lvl.currentLevelXp) / Math.max(1, lvl.nextLevelXp - lvl.currentLevelXp)) * 100 : 0;
   const due = d ? Number(d.pending.flashcards_due) + Number(d.pending.items_due) : 0;
@@ -52,7 +53,7 @@ export default function Dashboard() {
       <div className="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
         <div>
           <p className="text-sm font-medium text-bb-yellow">{hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'}{name ? `, ${name}` : ''} 👋</p>
-          <h1 className="mt-1 flex items-center gap-3 text-2xl font-extrabold tracking-tight sm:text-3xl"><BBMark className="size-10" />Rumo ao Banco do Brasil</h1>
+          <h1 className="mt-1 flex items-center gap-3 text-2xl font-extrabold tracking-tight sm:text-3xl">{contest?.kind === 'prefeitura' && contest.logo ? <img src={contest.logo} alt={contest.organization} className="h-12 w-auto rounded-xl bg-white px-2 py-1" /> : <BBMark className="size-10" />}<span>{String(contest?.theme.headline ?? 'Rumo à aprovação')}</span></h1>
           {quote.data && <figure className="mt-4 max-w-2xl">
             <blockquote className="text-base leading-relaxed text-white/90 sm:text-lg">“{quote.data.text}”</blockquote>
             <figcaption className="mt-2 flex items-center gap-3 text-xs text-white/60">

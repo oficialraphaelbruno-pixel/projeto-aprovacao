@@ -1,4 +1,5 @@
 import { getToken } from './auth';
+import { getActiveContest } from './contest';
 
 export class ApiError extends Error { constructor(public status: number, message: string, public code?: string) { super(message); } }
 
@@ -8,6 +9,7 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
     const token = await getToken(force);
     const headers = new Headers(init.headers);
     if (token) headers.set('authorization', `Bearer ${token}`);
+    const contest = getActiveContest(); if (contest) headers.set('x-contest', contest);
     if (init.json !== undefined) headers.set('content-type', 'application/json');
     return fetch(`/api${path}`, { ...init, headers, body: init.json !== undefined ? JSON.stringify(init.json) : init.body });
   };
@@ -27,7 +29,7 @@ export const del = <T = unknown>(path: string) => api<T>(path, { method: 'DELETE
 /** Consome um endpoint SSE via fetch (POST com corpo), entregando eventos nomeados. */
 export async function streamSSE(path: string, json: unknown, onEvent: (event: string, data: unknown) => void, signal?: AbortSignal) {
   const token = await getToken();
-  const r = await fetch(`/api${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(json), signal });
+  const r = await fetch(`/api${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(getActiveContest() ? { 'x-contest': getActiveContest()! } : {}) }, body: JSON.stringify(json), signal });
   if (!r.ok || !r.body) { const b = await r.json().catch(() => ({})) as { error?: string; code?: string }; throw new ApiError(r.status, b.error ?? 'Falha na conexão', b.code); }
   const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
   let buf = '';

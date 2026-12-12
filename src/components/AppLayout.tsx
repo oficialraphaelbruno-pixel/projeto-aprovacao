@@ -10,6 +10,8 @@ import { signOut } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 import { useTheme } from '@/hooks/useTheme';
 import { Logo } from './Logo';
+import { useContest } from '@/hooks/useContest';
+import { Landmark, Building2 } from 'lucide-react';
 import { PageLoader } from './ui';
 
 const ChatWidget = lazy(() => import('./ChatWidget'));
@@ -19,7 +21,7 @@ const NAV: Array<{ group: string; items: Item[]; admin?: boolean }> = [
   { group: 'Início', items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard }, { to: '/por-que-eu-quero-passar', label: 'Por que eu quero passar?', icon: Heart }] },
   { group: 'Estudar', items: [
     { to: '/trilhas', label: 'Trilhas e conteúdo', icon: RouteIcon }, { to: '/biblioteca', label: 'Biblioteca', icon: Library }, { to: '/resumos', label: 'Resumos e mapas', icon: ScrollText },
-    { to: '/glossario', label: 'Glossário bancário', icon: BookA }, { to: '/formulas', label: 'Fórmulas e calculadoras', icon: Sigma }, { to: '/atualidades', label: 'Atualidades', icon: Newspaper },
+    { to: '/glossario', label: 'Glossário', icon: BookA }, { to: '/formulas', label: 'Fórmulas e calculadoras', icon: Sigma }, { to: '/atualidades', label: 'Atualidades', icon: Newspaper },
   ] },
   { group: 'Praticar', items: [
     { to: '/questoes', label: 'Banco de questões', icon: ListChecks }, { to: '/provas-anteriores', label: 'Provas anteriores', icon: FileClock }, { to: '/simulados', label: 'Simulados', icon: ClipboardList },
@@ -46,6 +48,19 @@ function Sidebar({ onNavigate, isAdmin }: { onNavigate?: () => void; isAdmin: bo
   </nav>;
 }
 
+/** Abas de concurso: cada aba abre uma área separada (nada se mistura). */
+function ContestTabs({ className }: { className?: string }) {
+  const { contests, active, choose } = useContest(); const nav = useNavigate();
+  const [busy, setBusy] = useState<string | null>(null);
+  if (contests.length < 2) return null;
+  return <div role="tablist" aria-label="Concurso" className={cn('inline-flex rounded-xl border border-border bg-surface p-1', className)}>
+    {contests.map((c) => { const on = active?.slug === c.slug; const Icon = c.kind === 'bancario' ? Landmark : Building2;
+      return <button key={c.slug} role="tab" aria-selected={on} disabled={busy !== null} onClick={async () => { if (on) return; setBusy(c.slug); try { await choose(c.slug); nav('/'); } finally { setBusy(null); } }}
+        className={cn('flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition sm:text-sm', on ? 'bg-primary text-primary-fg shadow-sm' : 'text-muted hover:text-fg')}>
+        {c.icon ? <img src={c.icon} alt="" className="size-5 rounded bg-white object-contain" /> : <Icon className="size-4" />}{busy === c.slug ? 'Abrindo…' : c.shortName}</button>; })}
+  </div>;
+}
+
 export function AppLayout() {
   const [open, setOpen] = useState(false);
   const { theme, setTheme } = useTheme();
@@ -54,6 +69,7 @@ export function AppLayout() {
   const me = useMe();
   const dash = useQuery({ queryKey: ['dashboard'], queryFn: () => api<{ level: { level: number; streak_days: number; xp_total: number } }>('/dashboard'), staleTime: 60_000 });
   const isAdmin = me.data?.user.role === 'admin';
+  const { active } = useContest();
   const dark = theme === 'dark' || (theme === 'system' && typeof window !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches);
   const hideChat = loc.pathname.startsWith('/mentor') || /^\/simulados\/\d+/.test(loc.pathname);
 
@@ -61,7 +77,7 @@ export function AppLayout() {
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col bg-navy text-white lg:flex">
       <div className="px-6 py-5"><Logo bb /></div>
       <div className="flex-1 overflow-y-auto scrollbar-thin"><Sidebar isAdmin={isAdmin} /></div>
-      <p className="border-t border-white/10 px-6 py-3 text-[10px] leading-snug text-white/40">Plataforma pessoal de estudos, sem vínculo com o Banco do Brasil.</p>
+      <p className="border-t border-white/10 px-6 py-3 text-[10px] leading-snug text-white/40">{String(active?.theme.disclaimer ?? 'Plataforma pessoal de estudos.')}</p>
     </aside>
     {open && <div className="fixed inset-0 z-40 lg:hidden">
       <div className="absolute inset-0 bg-navy/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
@@ -74,6 +90,7 @@ export function AppLayout() {
       <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-bg/80 px-4 backdrop-blur-xl sm:px-6">
         <button className="rounded-lg p-2 hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Abrir menu"><Menu className="size-5" /></button>
         <div className="lg:hidden"><Logo compact bb /></div>
+        <ContestTabs className="hidden sm:inline-flex" />
         <div className="ml-auto flex items-center gap-2">
           {dash.data && <div className="hidden items-center gap-3 rounded-xl border border-border bg-surface px-3 py-1.5 text-sm sm:flex">
             <span className="flex items-center gap-1 font-semibold text-orange-500"><Flame className="size-4" />{dash.data.level.streak_days ?? 0}</span>
@@ -85,6 +102,7 @@ export function AppLayout() {
           <button className="rounded-xl p-2 hover:bg-surface-2" aria-label="Sair" onClick={async () => { await signOut(); nav('/login'); }}><LogOut className="size-5" /></button>
         </div>
       </header>
+      <div className="flex justify-center border-b border-border bg-bg/80 px-4 py-2 sm:hidden"><ContestTabs /></div>
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:pb-10"><Suspense fallback={<PageLoader />}><Outlet /></Suspense></main>
     </div>
     <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Navegação rápida">

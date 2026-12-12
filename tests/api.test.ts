@@ -20,8 +20,8 @@ const env = { DATABASE_URL: DB!, NEON_AUTH_URL: AUTH, ASSETS: {} as Fetcher };
 const waits: Promise<unknown>[] = [];
 const ctx = { waitUntil: (p: Promise<unknown>) => { waits.push(p); }, passThroughOnException() {}, props: {} } as unknown as ExecutionContext;
 const call2 = <T = Record<string, unknown>>(m: string, p: string, b?: unknown) => call<T>(m, p, b);
-async function call<T = Record<string, unknown>>(method: string, path: string, body?: unknown, tk = token): Promise<{ status: number; json: T }> {
-  const res = await app.fetch(new Request(`http://localhost/api${path}`, { method, headers: { authorization: `Bearer ${tk}`, 'content-type': 'application/json', origin: 'http://localhost' }, body: body ? JSON.stringify(body) : undefined }), env, ctx);
+async function call<T = Record<string, unknown>>(method: string, path: string, body?: unknown, tk = token, contest?: string): Promise<{ status: number; json: T }> {
+  const res = await app.fetch(new Request(`http://localhost/api${path}`, { method, headers: { authorization: `Bearer ${tk}`, 'content-type': 'application/json', origin: 'http://localhost', ...(contest ? { 'x-contest': contest } : {}) }, body: body ? JSON.stringify(body) : undefined }), env, ctx);
   const text = await res.text();
   return { status: res.status, json: (text ? JSON.parse(text) : null) as T };
 }
@@ -168,6 +168,34 @@ run('API (integração com Neon dev)', () => {
       const sessions = await call2<Array<{ kind: string; plan: { createdBy: string } }>>('GET', '/study-sessions');
       expect(sessions.json.some((s) => s.kind === 'guided' && s.plan.createdBy === 'ai')).toBe(true);
     } finally { globalThis.fetch = realFetch; }
+  });
+  it('concursos isolados: Bancário e Prefeitura não se misturam', async () => {
+    const SL = 'prefeitura-santa-luzia';
+    const list = await call<Array<{ slug: string }>>('GET', '/contests'); expect(list.json.map((x) => x.slug)).toEqual(expect.arrayContaining(['banco-do-brasil', SL]));
+    const bbSubj = await call<Array<{ slug: string }>>('GET', '/subjects'); const slSubj = await call<Array<{ slug: string }>>('GET', '/subjects', undefined, token, SL);
+    expect(bbSubj.json.length).toBe(8); expect(slSubj.json.length).toBe(5);
+    expect(slSubj.json.every((x) => x.slug.startsWith('sl-'))).toBe(true); expect(bbSubj.json.some((x) => x.slug.startsWith('sl-'))).toBe(false);
+    // glossário, fórmulas, provas e jogos separados
+    const slGloss = await call<Array<{ term: string }>>('GET', '/glossary', undefined, token, SL); expect(slGloss.json.some((g) => g.term === 'Pregão')).toBe(true); expect(slGloss.json.some((g) => g.term === 'Taxa Selic')).toBe(false);
+    const bbGloss = await call<Array<{ term: string }>>('GET', '/glossary'); expect(bbGloss.json.some((g) => g.term === 'Pregão')).toBe(false);
+    const slExams = await call<Array<{ slug: string }>>('GET', '/exams', undefined, token, SL); expect(slExams.json.map((e) => e.slug)).toEqual(['santa-luzia-2027-analista-administrativo']);
+    const slGames = await call<Array<{ slug: string }>>('GET', '/games', undefined, token, SL); expect(slGames.json.some((g) => g.slug === 'simulador-de-agencia')).toBe(false); expect(slGames.json.some((g) => g.slug === 'quem-faz-o-que')).toBe(true);
+    const slQuem = await call<{ items: Array<{ answer: string }> }>('GET', '/games/quem-faz-o-que/content?n=20', undefined, token, SL); expect(slQuem.json.items.some((i) => ['CMN', 'BCB', 'Copom'].includes(i.answer))).toBe(false);
+    // baralho criado na Prefeitura não aparece no Bancário (e vice-versa)
+    const d = await call<{ deckId: number }>('POST', '/decks', { title: 'Licitações (SL)', cards: [{ front: 'Modalidade para bens comuns?', back: 'Pregão' }] }, token, SL);
+    expect((await call<Array<{ id: number }>>('GET', '/decks', undefined, token, SL)).json.some((x) => x.id === d.json.deckId)).toBe(true);
+    expect((await call<Array<{ id: number }>>('GET', '/decks')).json.some((x) => x.id === d.json.deckId)).toBe(false);
+    const qBB = await call<{ cards: Array<{ deck: string }> }>('GET', '/review/queue'); expect(qBB.json.cards.some((x) => x.deck === 'Licitações (SL)')).toBe(false);
+    // questões oficiais do BB não aparecem na Prefeitura; simulado sem questões é recusado ali
+    expect((await call<{ total: number }>('GET', '/questions?origem=official', undefined, token, SL)).json.total).toBe(0);
+    expect((await call('POST', '/simulations', { source: 'random', count: 5 }, token, SL)).status).toBe(400);
+    // dashboard da Prefeitura só tem disciplinas da Prefeitura
+    const dash = await call<{ subjects: Array<{ slug: string }> }>('GET', '/dashboard', undefined, token, SL); expect(dash.json.subjects.every((x) => x.slug.startsWith('sl-'))).toBe(true);
+    // concurso ativo fica salvo no perfil
+    expect((await call('PUT', '/me/contest', { slug: SL })).status).toBe(200);
+    expect((await call<{ profile: { active_contest: string } }>('GET', '/me')).json.profile.active_contest).toBe(SL);
+    await call('PUT', '/me/contest', { slug: 'banco-do-brasil' });
+    await call('DELETE', `/decks/${d.json.deckId}`, undefined, token, SL);
   });
   it('admin: usuário comum não acessa', async () => { expect((await call('GET', '/admin/costs', undefined, token2)).status).toBe(403); });
   it('validação: rejeita payload inválido', async () => { expect((await call('POST', '/decks', { title: '' })).status).toBe(400); });

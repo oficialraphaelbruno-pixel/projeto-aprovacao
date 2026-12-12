@@ -19,7 +19,7 @@ function maxCost(cfg: AiConfig, model: string, inputChars: number, maxOut: numbe
   return costBrl(cfg, model, Math.ceil(inputChars / 3.2), 0, maxOut).brl * 1.15 + 0.0005;
 }
 
-export interface CallCtx { db: Db; apiKey?: string; userId: string | null; feature: string }
+export interface CallCtx { db: Db; apiKey?: string; userId: string | null; feature: string; contestId?: number }
 
 /** Chamada não-streaming com structured output (JSON Schema estrito). */
 export async function structured<T>(ctx: CallCtx, opts: { model?: 'chat' | 'cheap'; instructions: string; input: string; schemaName: string; schema: Record<string, unknown>; maxOutputTokens?: number }): Promise<{ data: T; model: string }> {

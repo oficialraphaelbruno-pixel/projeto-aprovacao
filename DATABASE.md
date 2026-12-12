@@ -18,6 +18,12 @@
 - **Complementares:** financial_glossary, financial_formulas, financial_news, mind_maps, study_summaries, personal_notes, essays, essay_reviews
 - **Administração:** processing_jobs, import_logs, audit_logs, system_errors, storage_usage, resource_usage, usage_alerts
 
+## Multiconcurso
+- `contests` (slug, nome, cargo, banca, data da prova, tema/logo, informações do edital).
+- `contest_id` (FK, `on delete cascade`) nas tabelas de conteúdo e de atividade por concurso; `profiles.active_contest_id` guarda o concurso ativo.
+- Migrations `0001_contests` (cria e associa os dados existentes ao Banco do Brasil) e `0002_game_sessions_contest`.
+- Questões herdam o concurso pela disciplina (`questions.subject_id → subjects.contest_id`).
+
 ## Integridade e acesso
 Chaves estrangeiras com `on delete cascade/set null`, `unique` para deduplicação (hashes), `check` para domínios, índices por `(user_id, data)`.
 Controle de acesso aplicado na API: toda consulta de dados pessoais filtra por `user_id` do JWT (testado em `tests/api.test.ts`).

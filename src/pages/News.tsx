@@ -5,16 +5,18 @@ import { api, post } from '@/lib/api';
 import { Card, PageHeader, Badge, EmptyState, PageLoader, Button, Dialog, DialogContent, DialogTrigger, Field, Input, Textarea } from '@/components/ui';
 import { useMe } from '@/components/AppLayout';
 import { fmtDate } from '@/lib/utils';
+import { useContest } from '@/hooks/useContest';
 
-const TOPICS = ['Os bancos na era digital', 'Open Finance', 'Pix e arranjos de pagamento', 'Drex e moedas digitais', 'Política monetária', 'Sustentabilidade (ESG)', 'Segurança cibernética', 'Regulação do SFN', 'Fintechs e bancos digitais'];
+const SL_TOPICS = ['Gestão pública municipal', 'Santa Luzia/MG', 'Licitações e contratos', 'Orçamento e LRF', 'Gestão de pessoas no setor público', 'Transformação digital no governo', 'Legislação'];
+const BB_TOPICS = ['Os bancos na era digital', 'Open Finance', 'Pix e arranjos de pagamento', 'Drex e moedas digitais', 'Política monetária', 'Sustentabilidade (ESG)', 'Segurança cibernética', 'Regulação do SFN', 'Fintechs e bancos digitais'];
 
 export default function News() {
-  const qc = useQueryClient(); const me = useMe();
+  const qc = useQueryClient(); const me = useMe(); const { active } = useContest(); const TOPICS = active?.kind === 'prefeitura' ? SL_TOPICS : BB_TOPICS;
   const q = useQuery({ queryKey: ['news'], queryFn: () => api<Array<{ id: number; title: string; summary: string; url: string | null; source: string; topic: string; published_at: string | null }>>('/news') });
-  const [f, setF] = useState({ title: '', summary: '', url: '', source: '', topic: TOPICS[0], publishedAt: '' }); const [open, setOpen] = useState(false);
-  const add = useMutation({ mutationFn: () => post('/admin/news', { ...f, url: f.url || null, publishedAt: f.publishedAt || null }), onSuccess: () => { setOpen(false); qc.invalidateQueries({ queryKey: ['news'] }); } });
+  const [f, setF] = useState({ title: '', summary: '', url: '', source: '', topic: '', publishedAt: '' }); const [open, setOpen] = useState(false);
+  const add = useMutation({ mutationFn: () => post('/admin/news', { ...f, topic: f.topic || TOPICS[0], url: f.url || null, publishedAt: f.publishedAt || null }), onSuccess: () => { setOpen(false); qc.invalidateQueries({ queryKey: ['news'] }); } });
   return <div>
-    <PageHeader icon={Newspaper} title="Atualidades do mercado financeiro" description="Temas cobrados no edital, com notas curtas e link para a fonte original." actions={me.data?.user.role === 'admin' && <Dialog open={open} onOpenChange={setOpen}>
+    <PageHeader icon={Newspaper} title={active?.kind === 'prefeitura' ? 'Atualidades da gestão pública' : 'Atualidades do mercado financeiro'} description="Temas cobrados no edital, com notas curtas e link para a fonte original." actions={me.data?.user.role === 'admin' && <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button variant="outline"><Plus />Registrar notícia</Button></DialogTrigger>
       <DialogContent title="Registrar notícia" description="Cadastre a partir de fontes confiáveis (Banco Central, Febraban, imprensa). Informe sempre a fonte.">
         <div className="space-y-3"><Field label="Título"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field><Field label="Resumo (com suas palavras)"><Textarea rows={4} value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} /></Field>

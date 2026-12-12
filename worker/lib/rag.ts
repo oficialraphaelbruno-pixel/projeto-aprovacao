@@ -10,10 +10,11 @@ let hasEmbeddingsCache: boolean | null = null; let hasEmbeddingsAt = 0; // cache
 
 export interface Passage { chunkId: number; materialId: number; title: string; subject: string | null; pageStart: number; pageEnd: number; content: string; score: number }
 
-export async function searchMaterials(db: Db, query: string, opts: { subjectSlug?: string; limit?: number; ctx?: CallCtx } = {}): Promise<Passage[]> {
+export async function searchMaterials(db: Db, query: string, opts: { contestId: number; subjectSlug?: string; limit?: number; ctx?: CallCtx }): Promise<Passage[]> {
   const limit = Math.min(opts.limit ?? 6, 12);
   const q = query.slice(0, 500);
-  const subjectFilter = opts.subjectSlug ? sql`and s.slug = ${opts.subjectSlug}` : sql``;
+  // Apenas materiais do concurso ativo
+  const subjectFilter = sql`and m.contest_id = ${opts.contestId} ${opts.subjectSlug ? sql`and s.slug = ${opts.subjectSlug}` : sql``}`;
   const textual = await db.execute(sql`
     select c.id, c.material_id, m.title, s.name subject, c.page_start, c.page_end, c.content,
       ts_rank_cd(c.tsv, websearch_to_tsquery('portuguese', ${q})) rank

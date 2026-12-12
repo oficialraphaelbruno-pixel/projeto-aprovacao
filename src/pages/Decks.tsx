@@ -36,7 +36,7 @@ export default function Decks() {
     <PageHeader icon={Layers} title="Flashcards" description="Baralhos manuais e gerados pelo Mentor IA. Todos entram na revisão espaçada (FSRS)." actions={<>
       <Dialog open={genOpen} onOpenChange={setGenOpen}><DialogTrigger asChild><Button variant="accent"><Sparkles />Gerar com IA</Button></DialogTrigger>
         <DialogContent title="Gerar flashcards com IA" description="Baseado nos trechos das suas apostilas. Resultados idênticos são reaproveitados sem novo custo.">
-          <div className="space-y-3"><Field label="Tema"><Input value={gen.topic} onChange={(e) => setGen({ ...gen, topic: e.target.value })} placeholder="Ex.: Sistema Financeiro Nacional" /></Field>
+          <div className="space-y-3"><Field label="Tema"><Input value={gen.topic} onChange={(e) => setGen({ ...gen, topic: e.target.value })} placeholder="Ex.: tema do seu edital" /></Field>
             <Field label="Disciplina"><Select value={gen.subject} onChange={(e) => setGen({ ...gen, subject: e.target.value })}><option value="">Qualquer</option>{subjects.data?.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</Select></Field>
             <Field label="Quantidade"><Input type="number" min={3} max={40} value={gen.count} onChange={(e) => setGen({ ...gen, count: Number(e.target.value) })} /></Field>
             <Button className="w-full" variant="accent" disabled={gen.topic.trim().length < 2} loading={generate.isPending} onClick={() => generate.mutate()}>Gerar</Button></div></DialogContent></Dialog>
@@ -45,7 +45,7 @@ export default function Decks() {
           <Field label="Disciplina"><Select value={subject} onChange={(e) => setSubject(e.target.value)}><option value="">—</option>{subjects.data?.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</Select></Field>
           <Button className="w-full" disabled={!title.trim()} loading={create.isPending} onClick={() => create.mutate()}>Criar</Button></div></DialogContent></Dialog>
       <Button asChild><Link to="/revisao"><PlayCircle />Revisar</Link></Button></>} />
-    {decks.isLoading ? <PageLoader /> : !decks.data?.length ? <EmptyState icon={Layers} title="Nenhum baralho" description="Crie um baralho ou peça ao Mentor: “Crie 20 flashcards sobre Sistema Financeiro Nacional”." /> :
+    {decks.isLoading ? <PageLoader /> : !decks.data?.length ? <EmptyState icon={Layers} title="Nenhum baralho" description="Crie um baralho ou peça ao Mentor: “Crie 20 flashcards sobre um tema do edital”." /> :
     <div className="space-y-3">{decks.data.map((d) => <Card key={d.id} className="p-5">
       <div className="flex flex-wrap items-center gap-3"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="font-bold">{d.title}</p>{d.origin === 'ai' && <Badge variant="gold">IA</Badge>}{d.subject && <Badge variant="muted">{d.subject}</Badge>}</div>
         <p className="text-xs text-muted">{d.total} cartões · {d.due} para revisar · {d.new_cards} novos</p></div>

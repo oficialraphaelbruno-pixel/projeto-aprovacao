@@ -5,15 +5,30 @@ import type { AppEnv } from '../env';
 import { getPendingReviews, readinessIndex, getWeakTopics } from '../lib/services';
 import { ensureMissions, xpForLevel } from '../lib/gamification';
 import { todayBR } from '../lib/dates';
+import { listContests } from '../lib/contest';
 import { notFound } from '../lib/errors';
 
 export const core = new Hono<AppEnv>();
 
 core.get('/me', async (c) => {
   const u = c.get('user'); const db = c.get('db');
-  const r = await db.execute(sql`select p.*, up.theme, up.pomodoro_focus, up.pomodoro_break, up.daily_new_cards, up.desired_retention
-    from users u left join profiles p on p.user_id = u.id left join user_preferences up on up.user_id = u.id where u.id = ${u.id}`);
+  const r = await db.execute(sql`select p.*, up.theme, up.pomodoro_focus, up.pomodoro_break, up.daily_new_cards, up.desired_retention, ct.slug active_contest
+    from users u left join profiles p on p.user_id = u.id left join user_preferences up on up.user_id = u.id left join contests ct on ct.id = p.active_contest_id where u.id = ${u.id}`);
   return c.json({ user: u, profile: r.rows[0] ?? null });
+});
+
+/** Concursos disponíveis (áreas de estudo separadas) e escolha do concurso ativo — sincronizada entre dispositivos. */
+core.get('/contests', async (c) => {
+  const list = await listContests(c.get('db'));
+  return c.json(list.map((x) => ({ slug: x.slug, name: x.name, shortName: x.short_name, kind: x.kind, organization: x.organization, position: x.position, board: x.board, examDate: x.exam_date, theme: x.theme, logo: x.logo, icon: x.icon, info: x.info })));
+});
+core.put('/me/contest', async (c) => {
+  const { slug } = z.object({ slug: z.string().min(2).max(80) }).parse(await c.req.json());
+  const contest = (await listContests(c.get('db'))).find((x) => x.slug === slug);
+  if (!contest) throw notFound('Concurso não encontrado');
+  await c.get('db').execute(sql`insert into profiles (user_id, active_contest_id) values (${c.get('user').id}, ${contest.id})
+    on conflict (user_id) do update set active_contest_id = excluded.active_contest_id, updated_at = now()`);
+  return c.json({ ok: true, slug });
 });
 
 const profileSchema = z.object({
@@ -24,7 +39,7 @@ const profileSchema = z.object({
 });
 core.put('/me', async (c) => {
   const u = c.get('user'); const db = c.get('db'); const b = profileSchema.parse(await c.req.json());
-  await db.execute(sql`insert into profiles (user_id, display_name, exam_date, daily_minutes, study_days, target_exam_id) values (${u.id}, ${b.displayName ?? null}, ${b.examDate ?? null}, ${b.dailyMinutes ?? 120}, ${JSON.stringify(b.studyDays ?? [1, 2, 3, 4, 5, 6])}::jsonb, (select id from exams where slug = 'bb-proximo'))
+  await db.execute(sql`insert into profiles (user_id, display_name, exam_date, daily_minutes, study_days, target_exam_id) values (${u.id}, ${b.displayName ?? null}, ${b.examDate ?? null}, ${b.dailyMinutes ?? 120}, ${JSON.stringify(b.studyDays ?? [1, 2, 3, 4, 5, 6])}::jsonb, (select id from exams where contest_id = ${c.get('contest').id} order by year desc limit 1))
     on conflict (user_id) do update set display_name = coalesce(${b.displayName ?? null}, profiles.display_name), exam_date = case when ${b.examDate !== undefined} then ${b.examDate ?? null}::date else profiles.exam_date end,
       daily_minutes = coalesce(${b.dailyMinutes ?? null}, profiles.daily_minutes), study_days = coalesce(${b.studyDays ? JSON.stringify(b.studyDays) : null}::jsonb, profiles.study_days), updated_at = now()`);
   await db.execute(sql`insert into user_preferences (user_id, theme, pomodoro_focus, pomodoro_break, daily_new_cards, desired_retention) values (${u.id}, ${b.theme ?? 'system'}, ${b.pomodoroFocus ?? 25}, ${b.pomodoroBreak ?? 5}, ${b.dailyNewCards ?? 20}, ${b.desiredRetention ?? 0.9})
@@ -36,28 +51,37 @@ core.put('/me', async (c) => {
 
 /** Dashboard: uma única ida ao banco agregando todos os indicadores (economia de compute). */
 core.get('/dashboard', async (c) => {
-  const u = c.get('user'); const db = c.get('db');
+  const u = c.get('user'); const db = c.get('db'); const cid = c.get('contest').id;
+  const qIn = sql`subject_id in (select id from subjects where contest_id = ${cid})`;
+  const aIn = sql`question_id in (select q.id from questions q join subjects s on s.id = q.subject_id where s.contest_id = ${cid})`;
   await ensureMissions(db, u.id);
   const day = todayBR();
   const [main, pending, readiness, weak] = await Promise.all([
     db.execute(sql`
       select
         (select row_to_json(l) from (select xp_total, level, streak_days, best_streak, last_active_date from user_levels where user_id = ${u.id}) l) level,
-        (select row_to_json(s) from (select minutes, questions, correct, flashcards, xp from study_statistics where user_id = ${u.id} and day = ${day}::date) s) today,
+        (select row_to_json(t) from (select
+          (select coalesce(sum(actual_minutes), 0) from study_sessions where user_id = ${u.id} and contest_id = ${cid} and (started_at at time zone 'America/Sao_Paulo')::date = ${day}::date) minutes,
+          (select count(*) from question_attempts a where a.user_id = ${u.id} and a.${aIn} and (a.created_at at time zone 'America/Sao_Paulo')::date = ${day}::date) questions,
+          (select count(*) filter (where a.is_correct) from question_attempts a where a.user_id = ${u.id} and a.${aIn} and (a.created_at at time zone 'America/Sao_Paulo')::date = ${day}::date) correct,
+          (select count(*) from flashcard_reviews fr join flashcards f on f.id = fr.flashcard_id join flashcard_decks d on d.id = f.deck_id where fr.user_id = ${u.id} and d.contest_id = ${cid} and (fr.reviewed_at at time zone 'America/Sao_Paulo')::date = ${day}::date) flashcards) t) today,
         (select coalesce(json_agg(x order by x.day), '[]'::json) from (
-          select g.day::date::text as day, coalesce(s.minutes, 0) minutes, coalesce(s.questions, 0) questions, coalesce(s.correct, 0) correct
-          from generate_series(${day}::date - 13, ${day}::date, interval '1 day') g(day) left join study_statistics s on s.user_id = ${u.id} and s.day = g.day::date) x) last14,
+          select g.day::date::text as day,
+            (select coalesce(sum(actual_minutes), 0) from study_sessions ss where ss.user_id = ${u.id} and ss.contest_id = ${cid} and (ss.started_at at time zone 'America/Sao_Paulo')::date = g.day::date) minutes,
+            (select count(*) from question_attempts a where a.user_id = ${u.id} and a.${aIn} and (a.created_at at time zone 'America/Sao_Paulo')::date = g.day::date) questions,
+            (select count(*) filter (where a.is_correct) from question_attempts a where a.user_id = ${u.id} and a.${aIn} and (a.created_at at time zone 'America/Sao_Paulo')::date = g.day::date) correct
+          from generate_series(${day}::date - 13, ${day}::date, interval '1 day') g(day)) x) last14,
         (select coalesce(json_agg(x order by x.sort), '[]'::json) from (select s.slug, s.name, s.color, s.sort, s.exam_questions, coalesce(sp.attempts, 0) attempts, coalesce(sp.correct, 0) correct
-          from subjects s left join subject_performance sp on sp.subject_id = s.id and sp.user_id = ${u.id}) x) subjects,
+          from subjects s left join subject_performance sp on sp.subject_id = s.id and sp.user_id = ${u.id} where s.contest_id = ${cid}) x) subjects,
         (select coalesce(json_agg(t order by t.period desc, t.id), '[]'::json) from (select id, period, title, metric, target, progress, xp_reward, completed_at from daily_tasks
           where user_id = ${u.id} and ((period = 'daily' and period_start = ${day}::date) or (period = 'weekly' and period_start = date_trunc('week', ${day}::date)::date))) t) missions,
         (select row_to_json(p) from (select display_name, exam_date, daily_minutes from profiles where user_id = ${u.id}) p) profile,
         (select coalesce(json_agg(g), '[]'::json) from (select id, kind, title, description, target_value, target_date from user_goals where user_id = ${u.id} and achieved_at is null order by id limit 6) g) goals,
-        (select row_to_json(sr) from (select sim.title, sr.score, ss.finished_at from simulation_results sr join simulation_sessions ss on ss.id = sr.session_id join simulations sim on sim.id = ss.simulation_id where ss.user_id = ${u.id} order by ss.finished_at desc limit 1) sr) last_simulation,
-        (select count(*) from questions where status = 'active') question_bank,
-        (select count(*) from questions where status = 'active' and origin = 'official') official_questions,
-        (select count(*) from study_materials) materials`),
-    getPendingReviews(db, u.id), readinessIndex(db, u.id), getWeakTopics(db, u.id, 3),
+        (select row_to_json(sr) from (select sim.title, sr.score, ss.finished_at from simulation_results sr join simulation_sessions ss on ss.id = sr.session_id join simulations sim on sim.id = ss.simulation_id where ss.user_id = ${u.id} and sim.contest_id = ${cid} order by ss.finished_at desc limit 1) sr) last_simulation,
+        (select count(*) from questions where status = 'active' and ${qIn}) question_bank,
+        (select count(*) from questions where status = 'active' and origin = 'official' and ${qIn}) official_questions,
+        (select count(*) from study_materials where contest_id = ${cid}) materials`),
+    getPendingReviews(db, u.id, cid), readinessIndex(db, u.id, cid), getWeakTopics(db, u.id, cid, 3),
   ]);
   const m = main.rows[0] as Record<string, unknown> & { level: { xp_total: number; level: number } | null };
   const level = m.level ?? { xp_total: 0, level: 1, streak_days: 0, best_streak: 0 };
@@ -78,7 +102,7 @@ core.get('/dashboard', async (c) => {
 core.get('/quotes/today', async (c) => {
   const db = c.get('db');
   const offset = Number(c.req.query('offset') ?? 0) || 0;
-  const all = (await db.execute(sql`select id, text, theme from motivational_quotes where active order by id`)).rows as Array<{ id: number; text: string; theme: string }>;
+  const all = (await db.execute(sql`select id, text, theme from motivational_quotes where active ${c.get('contest').kind === 'bancario' ? sql`` : sql`and theme <> 'carreira bancária'`} order by id`)).rows as Array<{ id: number; text: string; theme: string }>;
   if (!all.length) return c.json(null);
   const dayNumber = Math.floor(new Date(`${todayBR()}T00:00:00Z`).getTime() / 86_400_000);
   const idx = (((dayNumber + offset) % all.length) + all.length) % all.length;
@@ -112,7 +136,7 @@ core.get('/subjects', async (c) => {
     where t.subject_id = s.id), '[]'::json) topics,
     (select count(*) from questions q where q.subject_id = s.id and q.status = 'active') question_count,
     (select count(*) from study_materials m where m.subject_id = s.id) material_count
-    from subjects s order by s.sort`);
+    from subjects s where s.contest_id = ${c.get('contest').id} order by s.sort`);
   return c.json(r.rows);
 });
 core.put('/topics/:id/progress', async (c) => {
@@ -124,30 +148,31 @@ core.put('/topics/:id/progress', async (c) => {
 core.get('/glossary', async (c) => {
   const q = c.req.query('q')?.trim();
   const r = await c.get('db').execute(sql`select g.id, g.term, g.acronym, g.definition, g.category, g.example, s.name subject from financial_glossary g left join subjects s on s.id = g.subject_id
-    ${q ? sql`where g.term ilike ${'%' + q + '%'} or g.acronym ilike ${'%' + q + '%'} or g.definition ilike ${'%' + q + '%'}` : sql``} order by g.term`);
+    where g.contest_id = ${c.get('contest').id} ${q ? sql`and (g.term ilike ${'%' + q + '%'} or g.acronym ilike ${'%' + q + '%'} or g.definition ilike ${'%' + q + '%'})` : sql``} order by g.term`);
   c.header('cache-control', 'private, max-age=300');
   return c.json(r.rows);
 });
-core.get('/formulas', async (c) => { c.header('cache-control', 'private, max-age=300'); return c.json((await c.get('db').execute(sql`select * from financial_formulas order by category, id`)).rows); });
+core.get('/formulas', async (c) => { c.header('cache-control', 'private, max-age=300'); return c.json((await c.get('db').execute(sql`select * from financial_formulas where contest_id = ${c.get('contest').id} order by category, id`)).rows); });
 core.get('/exams', async (c) => c.json((await c.get('db').execute(sql`select e.*, i.name institution, i.acronym, b.name board,
   (select json_agg(json_build_object('id', p.id, 'name', p.name)) from exam_positions p where p.exam_id = e.id) positions,
   (select coalesce(json_agg(json_build_object('id', ep.id, 'title', ep.title, 'year', ep.year, 'status', ep.status, 'totalQuestions', ep.total_questions, 'durationMinutes', ep.duration_minutes, 'sourceUrl', ep.source_url,
-     'imported', (select count(*) from questions q where q.exam_paper_id = ep.id))), '[]'::json) from exam_papers ep where ep.exam_id = e.id) papers,
+     'imported', (select count(*) from questions q where q.exam_paper_id = ep.id and q.status <> 'draft'))), '[]'::json) from exam_papers ep where ep.exam_id = e.id) papers,
   (select coalesce(json_agg(n), '[]'::json) from exam_notices n where n.exam_id = e.id) notices
-  from exams e join institutions i on i.id = e.institution_id left join institutions b on b.id = e.board_id order by e.year desc`)).rows));
-core.get('/news', async (c) => c.json((await c.get('db').execute(sql`select * from financial_news order by published_at desc nulls last, id desc limit 50`)).rows));
+  from exams e join institutions i on i.id = e.institution_id left join institutions b on b.id = e.board_id where e.contest_id = ${c.get('contest').id} order by e.year desc`)).rows));
+core.get('/news', async (c) => c.json((await c.get('db').execute(sql`select * from financial_news where contest_id = ${c.get('contest').id} order by published_at desc nulls last, id desc limit 50`)).rows));
 
 /** Raio-X da banca + ranking de incidência: calculados a partir das questões oficiais importadas. */
 core.get('/bank-xray', async (c) => {
-  const db = c.get('db');
+  const db = c.get('db'); const cid = c.get('contest').id;
+  const qIn = sql`q.subject_id in (select id from subjects where contest_id = ${cid})`;
   const r = await db.execute(sql`
     select
-      (select count(*) from questions where origin = 'official') official_total,
-      (select coalesce(json_agg(x order by x.n desc), '[]'::json) from (select s.name subject, count(*) n from questions q join subjects s on s.id = q.subject_id where q.origin = 'official' group by s.name) x) by_subject,
-      (select coalesce(json_agg(x order by x.n desc), '[]'::json) from (select t.name topic, s.name subject, count(*) n from questions q join topics t on t.id = q.topic_id join subjects s on s.id = t.subject_id where q.origin = 'official' group by t.name, s.name order by n desc limit 25) x) by_topic,
-      (select coalesce(json_agg(x order by x.year), '[]'::json) from (select p.year, count(*) n from questions q join exam_papers p on p.id = q.exam_paper_id where q.origin = 'official' group by p.year) x) by_year,
-      (select coalesce(json_agg(x), '[]'::json) from (select k.correct_label label, count(*) n from questions q join answer_keys k on k.question_id = q.id where q.origin = 'official' and k.correct_label is not null group by k.correct_label order by k.correct_label) x) answer_distribution,
-      (select count(*) from questions q join answer_keys k on k.question_id = q.id where q.origin = 'official' and k.annulled) annulled,
-      (select coalesce(json_agg(x order by x.sort), '[]'::json) from (select s.name subject, s.exam_questions, s.weight, s.sort, s.block from subjects s) x) syllabus_weights`);
-  return c.json(r.rows[0]);
+      (select count(*) from questions q where q.origin = 'official' and q.status <> 'draft' and ${qIn}) official_total,
+      (select coalesce(json_agg(x order by x.n desc), '[]'::json) from (select s.name subject, count(*) n from questions q join subjects s on s.id = q.subject_id where q.origin = 'official' and ${qIn} group by s.name) x) by_subject,
+      (select coalesce(json_agg(x order by x.n desc), '[]'::json) from (select t.name topic, s.name subject, count(*) n from questions q join topics t on t.id = q.topic_id join subjects s on s.id = t.subject_id where q.origin = 'official' and ${qIn} group by t.name, s.name order by n desc limit 25) x) by_topic,
+      (select coalesce(json_agg(x order by x.year), '[]'::json) from (select p.year, count(*) n from questions q join exam_papers p on p.id = q.exam_paper_id where q.origin = 'official' and ${qIn} group by p.year) x) by_year,
+      (select coalesce(json_agg(x), '[]'::json) from (select k.correct_label label, count(*) n from questions q join answer_keys k on k.question_id = q.id where q.origin = 'official' and ${qIn} and k.correct_label is not null group by k.correct_label order by k.correct_label) x) answer_distribution,
+      (select count(*) from questions q join answer_keys k on k.question_id = q.id where q.origin = 'official' and ${qIn} and k.annulled) annulled,
+      (select coalesce(json_agg(x order by x.sort), '[]'::json) from (select s.name subject, s.exam_questions, s.weight, s.sort, s.block from subjects s where s.contest_id = ${cid}) x) syllabus_weights`);
+  return c.json({ ...(r.rows[0] as object), contest: { name: c.get('contest').name, board: c.get('contest').board } });
 });

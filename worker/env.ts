@@ -1,4 +1,5 @@
 import type { Db } from './lib/db';
+import type { Contest } from './lib/contest';
 
 export interface Env {
   ASSETS: Fetcher;
@@ -17,4 +18,4 @@ export interface RateLimit { limit(opts: { key: string }): Promise<{ success: bo
 
 export interface AuthUser { id: string; email: string; name: string | null; role: 'student' | 'admin' }
 
-export type AppEnv = { Bindings: Env; Variables: { user: AuthUser; db: Db; requestId: string } };
+export type AppEnv = { Bindings: Env; Variables: { user: AuthUser; db: Db; requestId: string; contest: Contest } };

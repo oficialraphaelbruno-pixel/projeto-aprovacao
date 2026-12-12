@@ -5,11 +5,14 @@ import { api, post } from '@/lib/api';
 import { Card, PageHeader, Button, Input, Textarea, Field, Badge, EmptyState, PageLoader, Progress, toast } from '@/components/ui';
 import { Markdown } from '@/components/Markdown';
 import { fmtDate } from '@/lib/utils';
+import { useContest } from '@/hooks/useContest';
 
 interface Essay { id: number; theme: string; body: string; word_count: number; created_at: string; review: { score: number; criteria: Array<{ name: string; score: number; max: number; comment: string }>; feedback: string } | null }
-const THEMES = ['Inclusão financeira e o papel dos bancos digitais no Brasil', 'Educação financeira como instrumento de cidadania', 'Os desafios da segurança cibernética no sistema bancário', 'Sustentabilidade e crédito: o papel dos bancos na transição verde', 'Inteligência artificial no atendimento bancário: oportunidades e riscos'];
+const SL_THEMES = ['A importância da eficiência na gestão pública municipal', 'Transparência e participação social na administração pública', 'Inclusão e acessibilidade nos serviços públicos municipais', 'Os desafios da transformação digital nas prefeituras', 'Planejamento e responsabilidade fiscal nos municípios brasileiros'];
+const BB_THEMES = ['Inclusão financeira e o papel dos bancos digitais no Brasil', 'Educação financeira como instrumento de cidadania', 'Os desafios da segurança cibernética no sistema bancário', 'Sustentabilidade e crédito: o papel dos bancos na transição verde', 'Inteligência artificial no atendimento bancário: oportunidades e riscos'];
 
 export default function Essays() {
+  const { active } = useContest(); const THEMES = active?.kind === 'prefeitura' ? SL_THEMES : BB_THEMES;
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ['essays'], queryFn: () => api<Essay[]>('/essays') });
   const [theme, setTheme] = useState(''); const [body, setBody] = useState(''); const [sel, setSel] = useState<number | null>(null);
@@ -18,7 +21,7 @@ export default function Essays() {
   const review = useMutation({ mutationFn: (id: number) => post(`/ai/essays/${id}/review`), onSuccess: () => { qc.invalidateQueries({ queryKey: ['essays'] }); toast('Correção concluída', { tone: 'success' }); }, onError: (e) => toast('Correção indisponível', { tone: 'error', description: (e as Error).message }) });
   const current = list.data?.find((e) => e.id === sel);
   return <div>
-    <PageHeader icon={PenLine} title="Central de redação" description="Escreva dissertações no padrão de concursos bancários e receba correção por critérios com IA (nota estimada, não oficial)." />
+    <PageHeader icon={PenLine} title="Central de redação" description="Escreva dissertações no padrão do seu concurso e receba correção por critérios com IA (nota estimada, não oficial)." />
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       <Card className="p-5">
         <Field label="Tema"><Input value={theme} onChange={(e) => setTheme(e.target.value)} placeholder="Digite ou escolha um tema abaixo" /></Field>

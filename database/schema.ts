@@ -13,6 +13,27 @@ const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => ts('created_at').notNull().defaultNow();
 
+/* ───────────────────────── Concursos-alvo (áreas separadas) ───────────────────────── */
+/** Cada concurso é uma área isolada: disciplinas, questões, materiais, simulados, planos e flashcards não se misturam. */
+export const contests = pgTable('contests', {
+  id: serial('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull(),
+  shortName: text('short_name').notNull(),
+  kind: text('kind').notNull(), // bancario | prefeitura
+  organization: text('organization').notNull(),
+  position: text('position').notNull(),
+  board: text('board'),
+  examDate: date('exam_date'),
+  theme: jsonb('theme').notNull(), // cores e textos da área
+  logo: text('logo'),
+  icon: text('icon'),
+  info: jsonb('info'), // estrutura da prova, links oficiais, datas
+  sort: integer('sort').notNull().default(0),
+  active: boolean('active').notNull().default(true),
+});
+const contestRef = () => integer('contest_id').references(() => contests.id, { onDelete: 'cascade' });
+
 /* ───────────────────────── Usuário e configurações ───────────────────────── */
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
@@ -27,6 +48,7 @@ export const profiles = pgTable('profiles', {
   userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
   displayName: text('display_name'),
   targetExamId: integer('target_exam_id').references(() => exams.id, { onDelete: 'set null' }),
+  activeContestId: integer('active_contest_id').references(() => contests.id, { onDelete: 'set null' }),
   examDate: date('exam_date'),
   dailyMinutes: integer('daily_minutes').notNull().default(120),
   studyDays: jsonb('study_days').$type<number[]>().notNull().default([1, 2, 3, 4, 5, 6]),
@@ -86,6 +108,7 @@ export const institutions = pgTable('institutions', {
 });
 
 export const exams = pgTable('exams', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   slug: text('slug').notNull().unique(),
   institutionId: integer('institution_id').notNull().references(() => institutions.id),
@@ -133,6 +156,7 @@ export const examPapers = pgTable('exam_papers', {
 });
 
 export const subjects = pgTable('subjects', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
@@ -162,6 +186,7 @@ export const subtopics = pgTable('subtopics', {
 });
 
 export const studyMaterials = pgTable('study_materials', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   title: text('title').notNull(),
   subjectId: integer('subject_id').references(() => subjects.id),
@@ -309,6 +334,7 @@ export const questionExplanations = pgTable('question_explanations', {
 
 /* ───────────────────────── Simulados ───────────────────────── */
 export const simulations = pgTable('simulations', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   title: text('title').notNull(),
@@ -375,6 +401,7 @@ const fsrsCols = () => ({
 });
 
 export const flashcardDecks = pgTable('flashcard_decks', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   title: text('title').notNull(),
@@ -468,6 +495,7 @@ export const memoryPerformance = pgTable('memory_performance', {
 
 /* ───────────────────────── Planejamento e desempenho ───────────────────────── */
 export const studyPlans = pgTable('study_plans', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   title: text('title').notNull(),
@@ -491,6 +519,7 @@ export const studyCycles = pgTable('study_cycles', {
 });
 
 export const studySessions = pgTable('study_sessions', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   subjectId: integer('subject_id').references(() => subjects.id),
@@ -570,6 +599,7 @@ export const games = pgTable('games', {
 });
 
 export const gameQuestions = pgTable('game_questions', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   gameSlug: text('game_slug').notNull(),
   prompt: text('prompt').notNull(),
@@ -583,6 +613,7 @@ export const gameQuestions = pgTable('game_questions', {
 }, (t) => [index('game_questions_slug_idx').on(t.gameSlug)]);
 
 export const gameSessions = pgTable('game_sessions', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   gameSlug: text('game_slug').notNull(),
@@ -649,6 +680,7 @@ export const motivationalQuotes = pgTable('motivational_quotes', {
 
 /* ───────────────────────── Inteligência artificial ───────────────────────── */
 export const chatConversations = pgTable('chat_conversations', {
+  contestId: contestRef(),
   id: uuid('id').primaryKey().defaultRandom(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   title: text('title').notNull().default('Nova conversa'),
@@ -739,6 +771,7 @@ export const aiToolExecutions = pgTable('ai_tool_executions', {
 
 /* ───────────────────────── Materiais complementares ───────────────────────── */
 export const financialGlossary = pgTable('financial_glossary', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   term: text('term').notNull().unique(),
   acronym: text('acronym'),
@@ -750,6 +783,7 @@ export const financialGlossary = pgTable('financial_glossary', {
 });
 
 export const financialFormulas = pgTable('financial_formulas', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
@@ -762,6 +796,7 @@ export const financialFormulas = pgTable('financial_formulas', {
 });
 
 export const financialNews = pgTable('financial_news', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   title: text('title').notNull(),
   summary: text('summary').notNull(),
@@ -773,6 +808,7 @@ export const financialNews = pgTable('financial_news', {
 });
 
 export const mindMaps = pgTable('mind_maps', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   title: text('title').notNull(),
@@ -784,6 +820,7 @@ export const mindMaps = pgTable('mind_maps', {
 });
 
 export const studySummaries = pgTable('study_summaries', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   title: text('title').notNull(),
@@ -796,6 +833,7 @@ export const studySummaries = pgTable('study_summaries', {
 });
 
 export const personalNotes = pgTable('personal_notes', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   title: text('title').notNull(),
@@ -806,6 +844,7 @@ export const personalNotes = pgTable('personal_notes', {
 });
 
 export const essays = pgTable('essays', {
+  contestId: contestRef(),
   id: serial('id').primaryKey(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   theme: text('theme').notNull(),

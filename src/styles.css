@@ -7,16 +7,16 @@
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  /* Identidade Banco do Brasil: amarelo #FCFC30 e azul #465EFF */
-  --color-bb-yellow: #fcfc30;
-  --color-bb-yellow-soft: #fdfd8a;
-  --color-bb-blue: #465eff;
-  --color-bb-blue-dark: #2a3bd1;
-  --color-petrol: #2433a6;
-  --color-petrol-light: #3a4ff0;
-  --color-navy: #0b1660;
-  --color-navy-800: #111f7a;
-  --color-navy-700: #1a2a92;
+  /* Cores da marca vêm do concurso ativo (ver [data-contest] abaixo) */
+  --color-bb-yellow: var(--brand-accent);
+  --color-bb-yellow-soft: var(--brand-accent-soft);
+  --color-bb-blue: var(--brand-blue);
+  --color-bb-blue-dark: var(--brand-blue-dark);
+  --color-petrol: var(--brand-petrol);
+  --color-petrol-light: var(--brand-blue);
+  --color-navy: var(--brand-navy);
+  --color-navy-800: var(--brand-navy);
+  --color-navy-700: var(--brand-petrol);
   --color-gold: #c9a227;
   --color-gold-soft: #f3e3a6;
 
@@ -44,15 +44,17 @@
 }
 
 :root {
+  /* Bancário (Banco do Brasil): amarelo #FCFC30 e azul #465EFF */
+  --brand-accent: #fcfc30; --brand-accent-soft: #fdfd8a; --brand-blue: #465eff; --brand-blue-dark: #2a3bd1; --brand-navy: #0b1660; --brand-petrol: #2433a6;
   --bg: #f5f6fb;
   --surface: #ffffff;
   --surface-2: #eef0fa;
   --border: #dde1f2;
   --fg: #0b1660;
   --muted: #5b6283;
-  --primary: #465eff;
+  --primary: var(--brand-blue);
   --primary-fg: #ffffff;
-  --accent: #465eff;
+  --accent: var(--brand-blue);
   --danger: #dc2626;
   --warning: #d97706;
   --success: #059669;
@@ -65,9 +67,9 @@
   --border: #22307a;
   --fg: #eef0ff;
   --muted: #a3abd6;
-  --primary: #fcfc30;
-  --primary-fg: #0b1660;
-  --accent: #fcfc30;
+  --primary: var(--brand-accent);
+  --primary-fg: var(--brand-navy);
+  --accent: var(--brand-accent);
   --danger: #f87171;
   --warning: #fbbf24;
   --success: #34d399;
@@ -95,7 +97,14 @@ body { @apply bg-bg text-fg font-sans antialiased; -webkit-tap-highlight-color: 
 .katex { font-size: 1.05em; }
 
 .scrollbar-thin { scrollbar-width: thin; }
-.bg-hero { background: radial-gradient(1200px 400px at 10% -20%, rgb(252 252 48 / 0.18), transparent 60%), radial-gradient(900px 400px at 100% 0%, rgb(70 94 255 / 0.55), transparent 60%), linear-gradient(135deg, #0b1660, #2433a6); }
+.bg-hero { background: radial-gradient(1200px 400px at 10% -20%, color-mix(in oklab, var(--brand-accent) 18%, transparent), transparent 60%), radial-gradient(900px 400px at 100% 0%, color-mix(in oklab, var(--brand-blue) 55%, transparent), transparent 60%), linear-gradient(135deg, var(--brand-navy), var(--brand-petrol)); }
+
+/* Prefeitura de Santa Luzia/MG: azul #3A52A4 da logo e verde #80B820 do coração */
+:root[data-contest="prefeitura-santa-luzia"] {
+  --brand-accent: #8cc63f; --brand-accent-soft: #d6ecb0; --brand-blue: #3a52a4; --brand-blue-dark: #2b3f86; --brand-navy: #16224f; --brand-petrol: #2b3f86;
+}
+.brand-stripe { background: linear-gradient(90deg, var(--brand-blue), var(--brand-accent)); }
+:root[data-contest="prefeitura-santa-luzia"] .brand-stripe { background: linear-gradient(90deg, #2ea3da, #80b820, #f8d800, #e06010); }
 .card-flip { perspective: 1200px; }
 .card-flip-inner { transition: transform 0.45s cubic-bezier(.2,.7,.2,1); transform-style: preserve-3d; }
 .card-flip-inner.flipped { transform: rotateY(180deg); }

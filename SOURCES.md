@@ -25,6 +25,12 @@ Gabaritos preliminares podem ter sofrido alterações/anulações após recursos
 Tópicos atribuídos por classificação automática por palavras-chave (`scripts/lib/topic-keywords.ts`), sem IA — pode haver imprecisões.
 Questões que dependiam de figuras ou frações desenhadas foram importadas como rascunho (ocultas) para não exibir conteúdo incompleto.
 
+## Prefeitura de Santa Luzia/MG — Analista Administrativo
+- Página oficial do concurso (COTEC/FADENOR): https://cotec.fadenor.com.br/informacoes/36/ — edital, anexos (conteúdo programático, quadro de provas), cronograma.
+- Dados usados: 24 vagas, vencimento R$ 3.809,85, taxa R$ 125,00, inscrições 17/12/2026–15/01/2027, prova objetiva 14/03/2027 (40 questões: Conhecimentos Específicos 15 × 4; Português 10 × 3; Raciocínio Lógico, Informática e Legislação Geral 5 × 2 cada) + redação.
+- Logomarca: obtida da página oficial; usada só como identificação visual do perfil de estudos (sem vínculo com a Prefeitura).
+- Nenhuma questão oficial da banca foi inventada; o banco de questões da Prefeitura começa vazio.
+
 ## Conteúdo autoral do projeto
 Glossário (79 termos), fórmulas (23), conteúdo dos jogos e 50 frases motivacionais foram redigidos para o projeto a partir de conceitos públicos do SFN
 e da legislação (Lei 13.709/2018 – LGPD; Lei 8.078/1990 – CDC; Lei 9.613/1998 – lavagem de dinheiro; Súmula 297/STJ). Valores voláteis (ex.: limite do FGC) indicam “conferir norma vigente”.

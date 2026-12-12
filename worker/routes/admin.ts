@@ -89,8 +89,8 @@ admin.post('/materials', async (c) => {
     const resume = await db.execute(sql`select coalesce(max(page_number), 0) last from document_pages where material_id = ${d.id}`);
     return c.json({ id: d.id, duplicate: true, status: d.status, resumeFromPage: Number((resume.rows[0] as { last: number }).last) + 1 });
   }
-  const m = await db.execute(sql`insert into study_materials (title, subject_id, file_name, file_hash, file_size, pages, author, published_year, relevance, status, classification)
-    values (${b.title}, (select id from subjects where slug = ${b.subjectSlug ?? null}), ${b.fileName}, ${b.fileHash}, ${b.fileSize}, ${b.pages}, ${b.author ?? null}, ${b.publishedYear ?? null}, ${b.relevance ?? 3}, 'extracting',
+  const m = await db.execute(sql`insert into study_materials (title, contest_id, subject_id, file_name, file_hash, file_size, pages, author, published_year, relevance, status, classification)
+    values (${b.title}, ${c.get('contest').id}, (select id from subjects where slug = ${b.subjectSlug ?? null} and contest_id = ${c.get('contest').id}), ${b.fileName}, ${b.fileHash}, ${b.fileSize}, ${b.pages}, ${b.author ?? null}, ${b.publishedYear ?? null}, ${b.relevance ?? 3}, 'extracting',
       ${JSON.stringify({ subject: b.subjectSlug ?? null, source: 'upload_web' })}::jsonb) returning id`);
   const mid = Number((m.rows[0] as { id: number }).id);
   await db.execute(sql`insert into processing_jobs (kind, status, material_id, label, total, checkpoint) values ('pdf_import', 'running', ${mid}, ${b.title}, ${b.pages}, '{"page":0}'::jsonb)`);
@@ -174,7 +174,7 @@ admin.post('/jobs/:id/retry', async (c) => {
 admin.post('/news', async (c) => {
   const b = z.object({ title: z.string().min(3).max(300), summary: z.string().min(10).max(3000), url: z.string().url().refine((u) => u.startsWith('https://') || u.startsWith('http://')).nullable().optional(),
     source: z.string().min(2).max(120), topic: z.string().min(2).max(120), publishedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional() }).parse(await c.req.json());
-  const r = await c.get('db').execute(sql`insert into financial_news (title, summary, url, source, topic, published_at) values (${b.title}, ${b.summary}, ${b.url ?? null}, ${b.source}, ${b.topic}, ${b.publishedAt ?? null}) returning *`);
+  const r = await c.get('db').execute(sql`insert into financial_news (contest_id, title, summary, url, source, topic, published_at) values (${c.get('contest').id}, ${b.title}, ${b.summary}, ${b.url ?? null}, ${b.source}, ${b.topic}, ${b.publishedAt ?? null}) returning *`);
   return c.json(r.rows[0], 201);
 });
 admin.delete('/news/:id', async (c) => { await c.get('db').execute(sql`delete from financial_news where id = ${id(c.req.param('id'))}`); return c.json({ ok: true }); });

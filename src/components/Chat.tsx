@@ -7,6 +7,7 @@ import { streamSSE, api } from '@/lib/api';
 import { Markdown } from './Markdown';
 import { Button, Textarea } from './ui';
 import { cn } from '@/lib/utils';
+import { useContest } from '@/hooks/useContest';
 
 export interface ChatMsg { role: 'user' | 'assistant'; content: string; tools?: Array<{ name: string; status: string; result?: unknown }>; references?: Array<{ n: number; title: string; pages: string }>; error?: string }
 
@@ -22,6 +23,7 @@ const TOOL_LINKS: Record<string, (r: Record<string, unknown>) => string | null> 
   generateMindMap: () => '/resumos', generateSummary: () => '/resumos', generateQuestions: () => '/questoes?origem=ai&status=nao-resolvidas',
 };
 
+export const SL_SUGGESTIONS = ['Crie 20 flashcards sobre a Lei 14.133/2021 (licitações).', 'Tenho 30 minutos para estudar hoje.', 'Explique os princípios da Administração Pública (LIMPE).', 'Monte um plano de estudos para a prova de 14/03/2027.', 'Qual é o meu desempenho até agora?'];
 export const SUGGESTIONS = ['Crie 20 flashcards sobre Sistema Financeiro Nacional.', 'Tenho 30 minutos para estudar hoje.', 'Crie um simulado com as questões que mais erro.', 'Explique a diferença entre SAC e Tabela Price.', 'Qual é o meu desempenho até agora?'];
 
 export function useChat(initialConversation?: string | null) {
@@ -68,6 +70,7 @@ export function useChat(initialConversation?: string | null) {
 }
 
 export function ChatThread({ chat, compact }: { chat: ReturnType<typeof useChat>; compact?: boolean }) {
+  const { active } = useContest(); const sugg = active?.kind === 'prefeitura' ? SL_SUGGESTIONS : SUGGESTIONS;
   const [text, setText] = useState('');
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [chat.messages]);
@@ -78,7 +81,7 @@ export function ChatThread({ chat, compact }: { chat: ReturnType<typeof useChat>
         <div className="mx-auto w-fit rounded-2xl bg-bb-yellow p-3 text-navy"><Sparkles className="size-6" /></div>
         <p className="font-bold">Olá! Sou seu Mentor IA.</p>
         <p className="mx-auto max-w-sm text-sm text-muted">Tiro dúvidas com base nas suas apostilas e executo ações reais: crio flashcards, simulados, planos e sessões de estudo.</p>
-        <div className="flex flex-wrap justify-center gap-2 pt-1">{SUGGESTIONS.slice(0, compact ? 3 : 5).map((s) => <button key={s} onClick={() => chat.send(s)} className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:border-primary hover:text-primary">{s}</button>)}</div>
+        <div className="flex flex-wrap justify-center gap-2 pt-1">{sugg.slice(0, compact ? 3 : 5).map((s) => <button key={s} onClick={() => chat.send(s)} className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:border-primary hover:text-primary">{s}</button>)}</div>
       </div>}
       {chat.messages.map((m, i) => <div key={i} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
         <div className={cn('max-w-[92%] rounded-2xl px-4 py-2.5 text-sm', m.role === 'user' ? 'bg-primary text-primary-fg' : 'border border-border bg-surface')}>

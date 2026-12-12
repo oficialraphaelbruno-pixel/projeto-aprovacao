@@ -15,7 +15,8 @@ const id = (v: string) => { const n = Number(v); if (!Number.isInteger(n) || n <
 learning.get('/questions', async (c) => {
   const u = c.get('user'); const q = c.req.query();
   const page = Math.max(1, Number(q.page ?? 1)); const size = Math.min(50, Math.max(5, Number(q.size ?? 20)));
-  const filters = [sql`q.status <> 'draft'`];
+  // Isolamento: apenas questões de disciplinas do concurso ativo
+  const filters = [sql`q.status <> 'draft'`, sql`s.contest_id = ${c.get('contest').id}`];
   if (q.disciplina) filters.push(sql`s.slug = ${q.disciplina}`);
   if (q.topico) filters.push(sql`q.topic_id = ${Number(q.topico)}`);
   if (q.origem) filters.push(sql`q.origin = ${q.origem}`);
@@ -64,7 +65,7 @@ learning.get('/simulations', async (c) => c.json((await c.get('db').execute(sql`
   select sim.*, (select count(*) from simulation_questions sq where sq.simulation_id = sim.id) question_count,
     (select row_to_json(x) from (select ss.id, ss.status, ss.started_at, ss.finished_at, sr.score, sr.correct from simulation_sessions ss left join simulation_results sr on sr.session_id = ss.id
       where ss.simulation_id = sim.id order by ss.id desc limit 1) x) last_session
-  from simulations sim where sim.user_id = ${c.get('user').id} order by sim.created_at desc limit 100`)).rows));
+  from simulations sim where sim.user_id = ${c.get('user').id} and sim.contest_id = ${c.get('contest').id} order by sim.created_at desc limit 100`)).rows));
 
 learning.post('/simulations', async (c) => {
   const b = z.object({
@@ -72,7 +73,7 @@ learning.post('/simulations', async (c) => {
     durationMinutes: z.number().int().min(5).max(360).optional(), subjectSlugs: z.array(z.string()).max(8).optional(), examPaperId: z.number().int().optional(),
     origins: z.array(z.enum(['official', 'ai', 'manual'])).optional(), title: z.string().max(120).optional(),
   }).parse(await c.req.json());
-  return c.json(await svc.createSimulation(c.get('db'), c.get('user').id, b), 201);
+  return c.json(await svc.createSimulation(c.get('db'), c.get('user').id, { ...b, contestId: c.get('contest').id }), 201);
 });
 
 learning.post('/simulations/:id/start', async (c) => {
@@ -123,7 +124,7 @@ learning.get('/errors', async (c) => c.json((await c.get('db').execute(sql`
     (select json_agg(json_build_object('label', o.label, 'text', o.text) order by o.label) from question_options o where o.question_id = q.id) options
   from error_notebook e join questions q on q.id = e.question_id join subjects s on s.id = q.subject_id left join topics t on t.id = q.topic_id
   left join error_categories ec on ec.id = e.category_id left join answer_keys k on k.question_id = q.id
-  where e.user_id = ${c.get('user').id} ${c.req.query('status') === 'resolvidos' ? sql`and e.resolved_at is not null` : sql`and e.resolved_at is null`}
+  where e.user_id = ${c.get('user').id} and s.contest_id = ${c.get('contest').id} ${c.req.query('status') === 'resolvidos' ? sql`and e.resolved_at is not null` : sql`and e.resolved_at is null`}
   order by e.times_wrong desc, e.updated_at desc limit 200`)).rows));
 learning.get('/error-categories', async (c) => c.json((await c.get('db').execute(sql`select * from error_categories order by id`)).rows));
 learning.put('/errors/:id', async (c) => {
@@ -145,10 +146,10 @@ learning.post('/errors', async (c) => {
 learning.get('/decks', async (c) => c.json((await c.get('db').execute(sql`
   select d.*, s.name subject, count(f.id) total, count(f.id) filter (where f.due <= now() and not f.suspended and f.state <> 0) due, count(f.id) filter (where f.state = 0) new_cards
   from flashcard_decks d left join subjects s on s.id = d.subject_id left join flashcards f on f.deck_id = d.id
-  where d.user_id = ${c.get('user').id} group by d.id, s.name order by d.created_at desc`)).rows));
+  where d.user_id = ${c.get('user').id} and d.contest_id = ${c.get('contest').id} group by d.id, s.name order by d.created_at desc`)).rows));
 learning.post('/decks', async (c) => {
   const b = z.object({ title: z.string().min(1).max(120), description: z.string().max(500).optional(), subjectSlug: z.string().optional(), cards: z.array(z.object({ front: z.string().min(1).max(2000), back: z.string().min(1).max(4000) })).max(500).default([]) }).parse(await c.req.json());
-  return c.json(await svc.createDeck(c.get('db'), c.get('user').id, { ...b, origin: 'manual' }), 201);
+  return c.json(await svc.createDeck(c.get('db'), c.get('user').id, { ...b, origin: 'manual', contestId: c.get('contest').id }), 201);
 });
 learning.delete('/decks/:id', async (c) => { await c.get('db').execute(sql`delete from flashcard_decks where id = ${id(c.req.param('id'))} and user_id = ${c.get('user').id}`); return c.json({ ok: true }); });
 learning.get('/decks/:id/cards', async (c) => c.json((await c.get('db').execute(sql`select id, front, back, due, state, reps, lapses, suspended, origin from flashcards where deck_id = ${id(c.req.param('id'))} and user_id = ${c.get('user').id} order by id`)).rows));
@@ -174,7 +175,7 @@ learning.get('/review/queue', async (c) => {
     coalesce((select desired_retention from user_preferences where user_id = ${u.id}), 0.9) r,
     (select count(*) from flashcard_reviews fr join flashcards f on f.id = fr.flashcard_id where fr.user_id = ${u.id} and fr.state_before = 0 and fr.reviewed_at::date = current_date) new_today`)).rows[0] as { n: number; r: number; new_today: number };
   const newLimit = Math.max(0, Number(prefs.n) - Number(prefs.new_today));
-  const deckFilter = deck ? sql`and f.deck_id = ${Number(deck)}` : sql``;
+  const deckFilter = sql`and d.contest_id = ${c.get('contest').id} ${deck ? sql`and f.deck_id = ${Number(deck)}` : sql``}`;
   const cards = (await db.execute(sql`
     (select f.*, d.title deck, 'flashcard' item_type from flashcards f join flashcard_decks d on d.id = f.deck_id where f.user_id = ${u.id} and not f.suspended and f.state <> 0 and f.due <= now() ${deckFilter} order by f.due limit 100)
     union all
@@ -187,7 +188,7 @@ learning.get('/review/queue', async (c) => {
         when 'glossary' then (select json_build_object('front', coalesce(acronym || ' — ', '') || term, 'back', definition) from financial_glossary where id = r.item_id)
         when 'topic' then (select json_build_object('front', 'Revise o tópico: ' || t.name, 'back', s.name) from topics t join subjects s on s.id = t.subject_id where t.id = r.item_id)
       end content
-    from review_schedule r where r.user_id = ${u.id} and r.due <= now() order by r.due limit 50`)).rows;
+    from review_schedule r where r.user_id = ${u.id} and r.due <= now() and ${svc.reviewItemInContest(c.get('contest').id)} order by r.due limit 50`)).rows;
   const retention = Number(prefs.r);
   const withPreview = (row: Record<string, unknown>) => ({ ...row, intervals: preview({ due: row.due as string, stability: Number(row.stability), difficulty: Number(row.difficulty), elapsedDays: Number(row.elapsed_days), scheduledDays: Number(row.scheduled_days), learningSteps: Number(row.learning_steps), reps: Number(row.reps), lapses: Number(row.lapses), state: Number(row.state), lastReview: row.last_review as string | null }, new Date(), retention) });
   return c.json({ cards: cards.map(withPreview), items: items.map((r) => withPreview(r as Record<string, unknown>)), newRemainingToday: newLimit });
@@ -222,10 +223,11 @@ learning.post('/review-items', async (c) => {
 
 /** Calendário de revisões: previsão de itens por dia (próximos 30 dias). */
 learning.get('/review/calendar', async (c) => {
-  const u = c.get('user');
+  const u = c.get('user'); const cid = c.get('contest').id;
+  const inDeck = sql`f.deck_id in (select id from flashcard_decks where contest_id = ${cid})`; const inItems = svc.reviewItemInContest(cid);
   const r = await c.get('db').execute(sql`select g.d::date::text as day,
-      (select count(*) from flashcards f where f.user_id = ${u.id} and not f.suspended and f.state <> 0 and f.due::date = g.d::date) + (case when g.d::date = current_date then (select count(*) from flashcards f where f.user_id = ${u.id} and not f.suspended and f.state <> 0 and f.due::date < current_date) else 0 end) cards,
-      (select count(*) from review_schedule r where r.user_id = ${u.id} and r.due::date = g.d::date) + (case when g.d::date = current_date then (select count(*) from review_schedule r where r.user_id = ${u.id} and r.due::date < current_date) else 0 end) items,
+      (select count(*) from flashcards f where f.user_id = ${u.id} and ${inDeck} and not f.suspended and f.state <> 0 and f.due::date = g.d::date) + (case when g.d::date = current_date then (select count(*) from flashcards f where f.user_id = ${u.id} and ${inDeck} and not f.suspended and f.state <> 0 and f.due::date < current_date) else 0 end) cards,
+      (select count(*) from review_schedule r where r.user_id = ${u.id} and ${inItems} and r.due::date = g.d::date) + (case when g.d::date = current_date then (select count(*) from review_schedule r where r.user_id = ${u.id} and ${inItems} and r.due::date < current_date) else 0 end) items,
       (select coalesce(sum(reviews), 0) from memory_performance m where m.user_id = ${u.id} and m.day = g.d::date) done
     from generate_series(current_date - 14, current_date + 30, interval '1 day') g(d)`);
   return c.json(r.rows);

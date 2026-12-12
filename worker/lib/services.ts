@@ -69,18 +69,19 @@ export async function logMemory(db: Db, userId: string, rating: number) {
 
 /* ───────────── Simulados ───────────── */
 export type SimSource = 'random' | 'errors' | 'weak' | 'paper' | 'adaptive' | 'bb_distribution';
-export interface CreateSimInput { title?: string; kind?: 'official' | 'adaptive' | 'custom' | 'mini' | 'errors'; source: SimSource; count: number; durationMinutes?: number; subjectSlugs?: string[]; examPaperId?: number; origins?: Array<'official' | 'ai' | 'manual'>; createdBy?: 'user' | 'ai' }
+export interface CreateSimInput { contestId: number; title?: string; kind?: 'official' | 'adaptive' | 'custom' | 'mini' | 'errors'; source: SimSource; count: number; durationMinutes?: number; subjectSlugs?: string[]; examPaperId?: number; origins?: Array<'official' | 'ai' | 'manual'>; createdBy?: 'user' | 'ai' }
 
 export async function createSimulation(db: Db, userId: string, input: CreateSimInput) {
   const count = Math.max(1, Math.min(input.count, 120));
   const origins = input.origins?.length ? input.origins : ['official', 'ai', 'manual'];
   const originList = sql.join(origins.map((o) => sql`${o}`), sql`, `);
   const subjFilter = input.subjectSlugs?.length ? sql`and q.subject_id in (select id from subjects where slug in (${sql.join(input.subjectSlugs.map((s) => sql`${s}`), sql`, `)}))` : sql``;
-  const base = sql`q.status = 'active' and q.origin in (${originList}) ${subjFilter} and exists (select 1 from answer_keys k where k.question_id = q.id and k.correct_label is not null)`;
+  // Isolamento por concurso: só questões das disciplinas do concurso ativo
+  const base = sql`q.status = 'active' and q.origin in (${originList}) ${subjFilter} and q.subject_id in (select id from subjects where contest_id = ${input.contestId}) and exists (select 1 from answer_keys k where k.question_id = q.id and k.correct_label is not null)`;
   let ids: number[] = [];
   if (input.source === 'paper') {
     if (!input.examPaperId) throw badRequest('Informe a prova (examPaperId).');
-    ids = (await db.execute(sql`select id from questions q where exam_paper_id = ${input.examPaperId} order by number_in_paper`)).rows.map((r) => Number((r as { id: number }).id));
+    ids = (await db.execute(sql`select q.id from questions q join exam_papers p on p.id = q.exam_paper_id join exams e on e.id = p.exam_id where q.exam_paper_id = ${input.examPaperId} and e.contest_id = ${input.contestId} and q.status <> 'draft' order by q.number_in_paper`)).rows.map((r) => Number((r as { id: number }).id));
   } else if (input.source === 'errors') {
     ids = (await db.execute(sql`select q.id from error_notebook e join questions q on q.id = e.question_id where e.user_id = ${userId} and e.resolved_at is null and ${base}
       order by e.times_wrong desc, e.updated_at desc limit ${count}`)).rows.map((r) => Number((r as { id: number }).id));
@@ -98,7 +99,7 @@ export async function createSimulation(db: Db, userId: string, input: CreateSimI
       limit ${count}`)).rows.map((r) => Number((r as { id: number }).id));
   } else if (input.source === 'bb_distribution') {
     // Proporção de questões por disciplina conforme o edital (examQuestions).
-    const subs = (await db.execute(sql`select id, exam_questions from subjects where exam_questions is not null order by sort`)).rows as Array<{ id: number; exam_questions: number }>;
+    const subs = (await db.execute(sql`select id, exam_questions from subjects where exam_questions is not null and contest_id = ${input.contestId} order by sort`)).rows as Array<{ id: number; exam_questions: number }>;
     const total = subs.reduce((s, x) => s + x.exam_questions, 0) || 1;
     for (const s of subs) {
       const n = Math.max(1, Math.round((s.exam_questions / total) * count));
@@ -113,8 +114,8 @@ export async function createSimulation(db: Db, userId: string, input: CreateSimI
   const duration = input.durationMinutes ?? Math.max(5, Math.round(ids.length * 3)); // ~3 min/questão (BB: 5h para 70 questões + redação)
   const kind = input.kind ?? (input.source === 'paper' ? 'official' : input.source === 'errors' ? 'errors' : input.source === 'adaptive' || input.source === 'weak' ? 'adaptive' : ids.length <= 10 ? 'mini' : 'custom');
   const title = input.title ?? ({ official: 'Simulado oficial', adaptive: 'Simulado adaptativo', errors: 'Simulado das questões que mais erro', mini: 'Minissimulado', custom: 'Simulado personalizado' } as const)[kind];
-  const sim = await db.execute(sql`insert into simulations (user_id, title, kind, exam_paper_id, duration_minutes, config, created_by)
-    values (${userId}, ${title}, ${kind}, ${input.examPaperId ?? null}, ${duration}, ${JSON.stringify({ source: input.source, subjects: input.subjectSlugs ?? [], origins })}::jsonb, ${input.createdBy ?? 'user'}) returning id`);
+  const sim = await db.execute(sql`insert into simulations (user_id, contest_id, title, kind, exam_paper_id, duration_minutes, config, created_by)
+    values (${userId}, ${input.contestId}, ${title}, ${kind}, ${input.examPaperId ?? null}, ${duration}, ${JSON.stringify({ source: input.source, subjects: input.subjectSlugs ?? [], origins })}::jsonb, ${input.createdBy ?? 'user'}) returning id`);
   const simId = Number((sim.rows[0] as { id: number }).id);
   await db.execute(sql`insert into simulation_questions (simulation_id, question_id, position) select ${simId}, x.id, x.ord from unnest(${`{${ids.join(',')}}`}::int[]) with ordinality as x(id, ord)`);
   return { id: simId, title, kind, questionCount: ids.length, durationMinutes: duration };
@@ -167,9 +168,9 @@ export function buildSimulationReport(per: Record<string, { correct: number; tot
 }
 
 /* ───────────── Flashcards ───────────── */
-export async function createDeck(db: Db, userId: string, input: { title: string; description?: string; subjectSlug?: string; topicId?: number; origin: 'manual' | 'ai' | 'system'; cards: Array<{ front: string; back: string; sourceChunkId?: number | null }> }) {
-  const deck = await db.execute(sql`insert into flashcard_decks (user_id, title, description, subject_id, topic_id, origin)
-    values (${userId}, ${input.title}, ${input.description ?? null}, (select id from subjects where slug = ${input.subjectSlug ?? null}), ${input.topicId ?? null}, ${input.origin}) returning id`);
+export async function createDeck(db: Db, userId: string, input: { contestId: number; title: string; description?: string; subjectSlug?: string; topicId?: number; origin: 'manual' | 'ai' | 'system'; cards: Array<{ front: string; back: string; sourceChunkId?: number | null }> }) {
+  const deck = await db.execute(sql`insert into flashcard_decks (user_id, contest_id, title, description, subject_id, topic_id, origin)
+    values (${userId}, ${input.contestId}, ${input.title}, ${input.description ?? null}, (select id from subjects where slug = ${input.subjectSlug ?? null} and contest_id = ${input.contestId}), ${input.topicId ?? null}, ${input.origin}) returning id`);
   const deckId = Number((deck.rows[0] as { id: number }).id);
   const added = await addCards(db, userId, deckId, input.cards, input.origin);
   return { deckId, added };
@@ -188,49 +189,61 @@ export async function addCards(db: Db, userId: string, deckId: number, cards: Ar
   return r.rows.length;
 }
 
+/** Item da revisão espaçada pertence ao concurso? (questão/tópico pela disciplina; termo/fórmula pelo próprio concurso). */
+export function reviewItemInContest(cid: number) {
+  return sql`(case r.item_type
+    when 'question' then exists (select 1 from questions q join subjects s on s.id = q.subject_id where q.id = r.item_id and s.contest_id = ${cid})
+    when 'topic' then exists (select 1 from topics t join subjects s on s.id = t.subject_id where t.id = r.item_id and s.contest_id = ${cid})
+    when 'glossary' then exists (select 1 from financial_glossary g where g.id = r.item_id and g.contest_id = ${cid})
+    when 'formula' then exists (select 1 from financial_formulas f where f.id = r.item_id and f.contest_id = ${cid})
+    else false end)`;
+}
+
 /* ───────────── Desempenho e memória educacional ───────────── */
-export async function getPerformance(db: Db, userId: string) {
+export async function getPerformance(db: Db, userId: string, cid: number) {
+  const inContest = sql`question_id in (select q.id from questions q join subjects s2 on s2.id = q.subject_id where s2.contest_id = ${cid})`;
   const r = await db.execute(sql`
     select
       (select coalesce(json_agg(x order by x.sort), '[]'::json) from (
         select s.slug, s.name, s.color, s.sort, s.exam_questions, coalesce(sp.attempts, 0) attempts, coalesce(sp.correct, 0) correct,
           case when coalesce(sp.attempts, 0) = 0 then null else round(sp.correct::numeric / sp.attempts, 3) end accuracy
-        from subjects s left join subject_performance sp on sp.subject_id = s.id and sp.user_id = ${userId}) x) subjects,
-      (select count(*) from question_attempts where user_id = ${userId}) total_attempts,
-      (select count(*) filter (where is_correct) from question_attempts where user_id = ${userId}) total_correct,
-      (select count(*) from question_attempts where user_id = ${userId} and created_at > now() - interval '7 days') attempts_7d,
-      (select count(*) filter (where is_correct) from question_attempts where user_id = ${userId} and created_at > now() - interval '7 days') correct_7d,
+        from subjects s left join subject_performance sp on sp.subject_id = s.id and sp.user_id = ${userId} where s.contest_id = ${cid}) x) subjects,
+      (select count(*) from question_attempts where user_id = ${userId} and ${inContest}) total_attempts,
+      (select count(*) filter (where is_correct) from question_attempts where user_id = ${userId} and ${inContest}) total_correct,
+      (select count(*) from question_attempts where user_id = ${userId} and ${inContest} and created_at > now() - interval '7 days') attempts_7d,
+      (select count(*) filter (where is_correct) from question_attempts where user_id = ${userId} and ${inContest} and created_at > now() - interval '7 days') correct_7d,
       (select coalesce(json_agg(r order by r.finished_at desc), '[]'::json) from (
         select sim.title, ss.finished_at, sr.score, sr.correct, sr.wrong, sr.blank from simulation_sessions ss join simulations sim on sim.id = ss.simulation_id
-        join simulation_results sr on sr.session_id = ss.id where ss.user_id = ${userId} order by ss.finished_at desc limit 5) r) recent_simulations,
-      (select count(*) from error_notebook where user_id = ${userId} and resolved_at is null) open_errors`);
+        join simulation_results sr on sr.session_id = ss.id where ss.user_id = ${userId} and sim.contest_id = ${cid} order by ss.finished_at desc limit 5) r) recent_simulations,
+      (select count(*) from error_notebook where user_id = ${userId} and resolved_at is null and ${inContest}) open_errors`);
   return r.rows[0] as Record<string, unknown>;
 }
 
-export async function getWeakTopics(db: Db, userId: string, limit = 8) {
+export async function getWeakTopics(db: Db, userId: string, cid: number, limit = 8) {
   const r = await db.execute(sql`
     select t.id topic_id, t.name topic, s.name subject, s.slug subject_slug, tp.attempts, tp.correct,
       round(tp.correct::numeric / nullif(tp.attempts, 0), 3) accuracy
     from topic_performance tp join topics t on t.id = tp.topic_id join subjects s on s.id = t.subject_id
-    where tp.user_id = ${userId} and tp.attempts >= 3
+    where tp.user_id = ${userId} and tp.attempts >= 3 and s.contest_id = ${cid}
     order by tp.correct::float / nullif(tp.attempts, 0) asc, tp.attempts desc limit ${limit}`);
   const weak = r.rows;
   // Sem histórico suficiente: indica disciplinas de maior peso ainda não praticadas
   const untouched = await db.execute(sql`select s.name subject, s.slug subject_slug, s.exam_questions from subjects s
-    where not exists (select 1 from subject_performance sp where sp.subject_id = s.id and sp.user_id = ${userId}) order by s.exam_questions * s.weight desc nulls last limit 4`);
+    where s.contest_id = ${cid} and not exists (select 1 from subject_performance sp where sp.subject_id = s.id and sp.user_id = ${userId}) order by s.exam_questions * s.weight desc nulls last limit 4`);
   return { weakTopics: weak, notPracticedSubjects: untouched.rows };
 }
 
-export async function getPendingReviews(db: Db, userId: string) {
+export async function getPendingReviews(db: Db, userId: string, cid: number) {
+  const deckIn = sql`deck_id in (select id from flashcard_decks where user_id = ${userId} and contest_id = ${cid})`;
   const r = await db.execute(sql`
     select
-      (select count(*) from flashcards where user_id = ${userId} and not suspended and due <= now()) flashcards_due,
-      (select count(*) from flashcards where user_id = ${userId} and not suspended and due <= now() - interval '1 day' and state <> 0) flashcards_overdue,
-      (select count(*) from flashcards where user_id = ${userId} and state = 0) flashcards_new,
-      (select count(*) from review_schedule where user_id = ${userId} and due <= now()) items_due,
-      (select count(*) from error_notebook where user_id = ${userId} and resolved_at is null) open_errors,
+      (select count(*) from flashcards where user_id = ${userId} and ${deckIn} and not suspended and due <= now()) flashcards_due,
+      (select count(*) from flashcards where user_id = ${userId} and ${deckIn} and not suspended and due <= now() - interval '1 day' and state <> 0) flashcards_overdue,
+      (select count(*) from flashcards where user_id = ${userId} and ${deckIn} and state = 0) flashcards_new,
+      (select count(*) from review_schedule r where r.user_id = ${userId} and r.due <= now() and ${reviewItemInContest(cid)}) items_due,
+      (select count(*) from error_notebook e where e.user_id = ${userId} and e.resolved_at is null and e.question_id in (select q.id from questions q join subjects s on s.id = q.subject_id where s.contest_id = ${cid})) open_errors,
       (select coalesce(json_agg(d), '[]'::json) from (select fd.id, fd.title, count(f.id) filter (where f.due <= now() and not f.suspended) due
-        from flashcard_decks fd left join flashcards f on f.deck_id = fd.id where fd.user_id = ${userId} group by fd.id order by due desc limit 5) d) decks`);
+        from flashcard_decks fd left join flashcards f on f.deck_id = fd.id where fd.user_id = ${userId} and fd.contest_id = ${cid} group by fd.id order by due desc limit 5) d) decks`);
   return r.rows[0] as Record<string, unknown>;
 }
 
@@ -247,11 +260,11 @@ export async function getStudyStatistics(db: Db, userId: string, days = 30) {
 }
 
 /** Índice de Preparação (0–100): combina acerto ponderado pelo edital, cobertura, retenção e constância. Algorítmico e explicável. */
-export async function readinessIndex(db: Db, userId: string) {
+export async function readinessIndex(db: Db, userId: string, cid: number) {
   const r = await db.execute(sql`
     with s as (
       select s.id, s.exam_questions * s.weight w, coalesce(sp.attempts, 0) att, coalesce(sp.correct, 0) cor
-      from subjects s left join subject_performance sp on sp.subject_id = s.id and sp.user_id = ${userId} where s.exam_questions is not null
+      from subjects s left join subject_performance sp on sp.subject_id = s.id and sp.user_id = ${userId} where s.exam_questions is not null and s.contest_id = ${cid}
     )
     select
       coalesce(sum(w * (case when att = 0 then 0 else cor::float / att end) * least(1, att / 30.0)) / nullif(sum(w), 0), 0) accuracy,
@@ -267,10 +280,10 @@ export async function readinessIndex(db: Db, userId: string) {
 
 /* ───────────── Planejamento ───────────── */
 /** Sessão personalizada para N minutos: revisões vencidas → erros → tópicos fracos → avanço no ciclo. */
-export async function buildStudySession(db: Db, userId: string, minutes: number, createdBy: 'user' | 'ai' = 'user') {
+export async function buildStudySession(db: Db, userId: string, cid: number, minutes: number, createdBy: 'user' | 'ai' = 'user') {
   minutes = Math.max(10, Math.min(minutes, 300));
-  const pending = await getPendingReviews(db, userId);
-  const weak = await getWeakTopics(db, userId, 4);
+  const pending = await getPendingReviews(db, userId, cid);
+  const weak = await getWeakTopics(db, userId, cid, 4);
   const blocks: Array<{ kind: string; title: string; minutes: number; link: string; detail?: string }> = [];
   let left = minutes;
   const due = Number(pending.flashcards_due) + Number(pending.items_due);
@@ -286,21 +299,21 @@ export async function buildStudySession(db: Db, userId: string, minutes: number,
     left -= m;
   }
   if (left >= 5) blocks.push({ kind: 'reading', title: 'Leitura ativa na Biblioteca + flashcards do tópico', minutes: left, link: '/biblioteca' });
-  const r = await db.execute(sql`insert into study_sessions (user_id, kind, planned_minutes, plan) values (${userId}, 'guided', ${minutes}, ${JSON.stringify({ blocks, createdBy })}::jsonb) returning id`);
+  const r = await db.execute(sql`insert into study_sessions (user_id, contest_id, kind, planned_minutes, plan) values (${userId}, ${cid}, 'guided', ${minutes}, ${JSON.stringify({ blocks, createdBy })}::jsonb) returning id`);
   return { sessionId: Number((r.rows[0] as { id: number }).id), minutes, blocks };
 }
 
 /** Plano + ciclo de estudos: tempo semanal distribuído por peso no edital × (1 − acerto). */
-export async function createStudyPlan(db: Db, userId: string, input: { weeklyHours: number; examDate?: string | null; title?: string; createdBy?: 'user' | 'ai' }) {
+export async function createStudyPlan(db: Db, userId: string, input: { contestId: number; weeklyHours: number; examDate?: string | null; title?: string; createdBy?: 'user' | 'ai' }) {
   const subs = (await db.execute(sql`select s.id, s.name, s.exam_questions, s.weight, coalesce(sp.attempts, 0) att, coalesce(sp.correct, 0) cor
-    from subjects s left join subject_performance sp on sp.subject_id = s.id and sp.user_id = ${userId} where s.exam_questions is not null order by s.sort`)).rows as Array<{ id: number; name: string; exam_questions: number; weight: number; att: number; cor: number }>;
+    from subjects s left join subject_performance sp on sp.subject_id = s.id and sp.user_id = ${userId} where s.exam_questions is not null and s.contest_id = ${input.contestId} order by s.sort`)).rows as Array<{ id: number; name: string; exam_questions: number; weight: number; att: number; cor: number }>;
   const scored = subs.map((s) => { const acc = s.att >= 10 ? s.cor / s.att : 0.5; return { ...s, score: s.exam_questions * s.weight * (1.25 - acc) }; });
   const total = scored.reduce((a, s) => a + s.score, 0);
   const weeklyMinutes = Math.round(input.weeklyHours * 60);
   const cycle = scored.map((s) => ({ subjectId: s.id, name: s.name, minutes: Math.max(30, Math.round(((s.score / total) * weeklyMinutes) / 10) * 10) })).sort((a, b) => b.minutes - a.minutes);
-  await db.execute(sql`update study_plans set active = false where user_id = ${userId} and active`);
-  const p = await db.execute(sql`insert into study_plans (user_id, title, exam_id, start_date, end_date, weekly_hours, config, created_by)
-    values (${userId}, ${input.title ?? 'Plano de estudos — Banco do Brasil'}, (select id from exams where slug = 'bb-proximo'), current_date, ${input.examDate ?? null}, ${input.weeklyHours},
+  await db.execute(sql`update study_plans set active = false where user_id = ${userId} and active and contest_id = ${input.contestId}`);
+  const p = await db.execute(sql`insert into study_plans (user_id, contest_id, title, exam_id, start_date, end_date, weekly_hours, config, created_by)
+    values (${userId}, ${input.contestId}, ${input.title ?? 'Plano de estudos'}, (select id from exams where contest_id = ${input.contestId} and status in ('open', 'expected') order by year desc limit 1), current_date, ${input.examDate ?? null}, ${input.weeklyHours},
       ${JSON.stringify({ method: 'peso_edital x (1.25 - acerto)', cycle })}::jsonb, ${input.createdBy ?? 'user'}) returning id`);
   const planId = Number((p.rows[0] as { id: number }).id);
   await db.execute(sql`insert into study_cycles (plan_id, subject_id, minutes, position) select ${planId}, (c->>'subjectId')::int, (c->>'minutes')::int, ord

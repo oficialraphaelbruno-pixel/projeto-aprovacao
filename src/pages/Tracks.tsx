@@ -1,15 +1,16 @@
 import { Link } from 'react-router';
+import { useContest } from '@/hooks/useContest';
 import { Route as RouteIcon, BookOpen, ListChecks } from 'lucide-react';
 import { useSubjects } from '@/hooks/useSubjects';
 import { Card, PageHeader, Progress, Badge, PageLoader, ErrorState } from '@/components/ui';
 
 export default function Tracks() {
-  const q = useSubjects();
+  const q = useSubjects(); const { active } = useContest();
   if (q.isLoading) return <PageLoader />;
   if (q.error) return <ErrorState error={q.error} retry={() => q.refetch()} />;
   const blocks = [...new Set(q.data!.map((s) => s.block))];
   return <div>
-    <PageHeader icon={RouteIcon} title="Trilhas por disciplina" description="Conteúdo programático do edital do Banco do Brasil (Escriturário – Agente Comercial), com seu progresso por tópico." />
+    <PageHeader icon={RouteIcon} title="Trilhas por disciplina" description={`Conteúdo programático do edital — ${active?.name ?? ''}, com seu progresso por tópico.`} />
     {blocks.map((b) => <section key={b} className="mb-8">
       <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-muted">{b}</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{q.data!.filter((s) => s.block === b).map((s) => {

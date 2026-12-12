@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useContest } from '@/hooks/useContest';
 import { ScanSearch } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Card, PageHeader, PageLoader, EmptyState, Progress, Badge } from '@/components/ui';
@@ -7,13 +8,14 @@ import { SimpleBars } from '@/components/LazyCharts';
 interface X { official_total: number; by_subject: Array<{ subject: string; n: number }>; by_topic: Array<{ topic: string; subject: string; n: number }>; by_year: Array<{ year: number; n: number }>; answer_distribution: Array<{ label: string; n: number }>; annulled: number; syllabus_weights: Array<{ subject: string; exam_questions: number; weight: number; block: string }> }
 
 export default function BankXray() {
+  const { active } = useContest();
   const q = useQuery({ queryKey: ['xray'], queryFn: () => api<X>('/bank-xray') });
   if (q.isLoading) return <PageLoader />;
   const x = q.data!; const maxTopic = Math.max(1, ...x.by_topic.map((t) => t.n));
   const totalQ = x.syllabus_weights.reduce((s, w) => s + (w.exam_questions ?? 0), 0);
   return <div>
-    <PageHeader icon={ScanSearch} title="Raio-X da banca examinadora" description="Estatísticas calculadas exclusivamente a partir das questões oficiais importadas (Cesgranrio) e da distribuição do edital." />
-    <Card className="mb-6 p-5"><p className="mb-1 font-bold">Distribuição do edital (BB 2023 – Agente Comercial)</p><p className="mb-4 text-sm text-muted">{totalQ} questões objetivas · peso maior para Conhecimentos Específicos · conferir no próximo edital</p>
+    <PageHeader icon={ScanSearch} title="Raio-X da banca examinadora" description={`Estatísticas das questões oficiais importadas${active?.board ? ` (${active.board})` : ''} e da distribuição do edital.`} />
+    <Card className="mb-6 p-5"><p className="mb-1 font-bold">Distribuição do edital — {active?.name}</p><p className="mb-4 text-sm text-muted">{totalQ} questões objetivas · peso maior para Conhecimentos Específicos · conferir no edital vigente</p>
       <div className="grid gap-3 sm:grid-cols-2">{x.syllabus_weights.map((w) => <div key={w.subject}><div className="flex justify-between text-sm"><span>{w.subject}</span><span className="text-muted">{w.exam_questions} q · peso {w.weight}</span></div><Progress value={(w.exam_questions / Math.max(1, totalQ)) * 100 * 3} className="mt-1" /></div>)}</div></Card>
     {!Number(x.official_total) ? <EmptyState icon={ScanSearch} title="Ainda não há questões oficiais importadas" description="O ranking de incidência, a distribuição de gabaritos e as anulações aparecem assim que as provas anteriores forem importadas com o script de importação." /> : <>
       <div className="mb-6 grid gap-6 lg:grid-cols-2">

@@ -26,7 +26,7 @@ async function cached<T>(db: Db, kind: string, key: unknown, userId: string, fn:
 }
 
 async function context(db: Db, ctx: CallCtx, query: string, subjectSlug?: string, limit = 6) {
-  const passages = await searchMaterials(db, query, { subjectSlug, limit, ctx });
+  const passages = await searchMaterials(db, query, { contestId: ctx.contestId!, subjectSlug, limit, ctx });
   return { passages, text: passages.length ? formatContext(passages) : '(Nenhum trecho encontrado nos materiais importados. Use conhecimento consolidado e sinalize isso ao aluno.)' };
 }
 
@@ -40,18 +40,18 @@ export async function generateFlashcards(db: Db, ctx: CallCtx, userId: string, i
   } };
   const { data, cached: wasCached } = await cached<{ deckTitle: string; cards: Array<{ front: string; back: string; sourceIndex: number | null }> }>(db, 'flashcards', { t: input.topic.toLowerCase().trim(), s: input.subjectSlug, count, p: passages.map((p) => p.chunkId) }, userId,
     () => structured(ctx, { model: 'cheap', schemaName: 'flashcards', schema, maxOutputTokens: 300 + count * 120,
-      instructions: `Você cria flashcards objetivos para o concurso do Banco do Brasil (banca Cesgranrio). ${GUARDRAIL} Cada cartão testa UM conceito; frente com pergunta direta, verso com resposta curta (até 40 palavras). Use o contexto fornecido; sourceIndex = número do trecho usado ou null.`,
+      instructions: `Você cria flashcards objetivos para o concurso-alvo do aluno. ${GUARDRAIL} Cada cartão testa UM conceito; frente com pergunta direta, verso com resposta curta (até 40 palavras). Use o contexto fornecido; sourceIndex = número do trecho usado ou null.`,
       input: `Tema: ${input.topic}\nQuantidade: ${count}\n\nContexto:\n${text}` }), input);
   const cards = data.cards.slice(0, count).filter((c) => c.front && c.back).map((c) => ({ front: c.front, back: c.back, sourceChunkId: c.sourceIndex ? passages[c.sourceIndex - 1]?.chunkId ?? null : null }));
   if (!cards.length) throw badRequest('A IA não retornou cartões válidos.');
-  const deck = await createDeck(db, userId, { title: data.deckTitle || `Flashcards: ${input.topic}`, subjectSlug: input.subjectSlug, origin: 'ai', cards, description: `Gerado pelo Mentor IA a partir de ${passages.length} trecho(s) dos materiais.` });
+  const deck = await createDeck(db, userId, { contestId: ctx.contestId!, title: data.deckTitle || `Flashcards: ${input.topic}`, subjectSlug: input.subjectSlug, origin: 'ai', cards, description: `Gerado pelo Mentor IA a partir de ${passages.length} trecho(s) dos materiais.` });
   return { ...deck, title: data.deckTitle, count: cards.length, cached: wasCached, references: toReferences(passages) };
 }
 
 /* ───────── Questões inéditas (identificadas como IA) ───────── */
 export async function generateQuestions(db: Db, ctx: CallCtx, userId: string, input: { topic: string; subjectSlug: string; count: number; difficulty?: number }) {
   const count = Math.max(1, Math.min(input.count, 15));
-  const subj = await db.execute(sql`select id, name from subjects where slug = ${input.subjectSlug}`);
+  const subj = await db.execute(sql`select id, name from subjects where slug = ${input.subjectSlug} and contest_id = ${ctx.contestId!}`);
   const subject = subj.rows[0] as { id: number; name: string } | undefined;
   if (!subject) throw notFound('Disciplina não encontrada');
   const topicRow = await db.execute(sql`select id from topics where subject_id = ${subject.id} and (name ilike ${'%' + input.topic + '%'} or ${input.topic} ilike '%' || name || '%') limit 1`);
@@ -65,7 +65,7 @@ export async function generateQuestions(db: Db, ctx: CallCtx, userId: string, in
   const { data } = await cached<{ questions: Array<{ statement: string; options: Array<{ label: string; text: string }>; correct: string; explanation: string; difficulty: number }> }>(db, 'questions',
     { t: input.topic.toLowerCase(), s: input.subjectSlug, count, d: input.difficulty, p: passages.map((p) => p.chunkId) }, userId,
     () => structured(ctx, { model: 'chat', schemaName: 'questoes', schema, maxOutputTokens: 600 + count * 700,
-      instructions: `Você elabora questões INÉDITAS de múltipla escolha (A–E, uma correta) no estilo Cesgranrio para ${subject.name}. ${GUARDRAIL} Não copie questões reais. Distratores plausíveis. Explique por que a correta está certa e por que as demais estão erradas. Dificuldade 1–5.`,
+      instructions: `Você elabora questões INÉDITAS de múltipla escolha (A–E, uma correta) no estilo de bancas de concursos públicos para ${subject.name}. ${GUARDRAIL} Não copie questões reais. Distratores plausíveis. Explique por que a correta está certa e por que as demais estão erradas. Dificuldade 1–5.`,
       input: `Tema: ${input.topic}\nQuantidade: ${count}\nDificuldade desejada: ${input.difficulty ?? 3}\n\nContexto:\n${text}` }), input);
   const created: number[] = [];
   for (const q of data.questions.slice(0, count)) {
@@ -95,7 +95,7 @@ export async function explainQuestion(db: Db, ctx: CallCtx, userId: string, ques
   const { passages, text } = await context(db, ctx, q.statement.slice(0, 300), q.slug, 5);
   const schema = { type: 'object', additionalProperties: false, required: ['explanation'], properties: { explanation: { type: 'string' } } };
   const { data, model } = await structured<{ explanation: string }>({ ...ctx, feature: 'explain_question' }, { model: 'cheap', schemaName: 'explicacao', schema, maxOutputTokens: 1200,
-    instructions: `Você é professor de ${q.subject} para concursos bancários. ${GUARDRAIL} Explique didaticamente a resolução, por que o gabarito (${q.annulled ? 'questão ANULADA' : q.correct_label}) está correto e o erro de cada distrator. Cite os trechos [n] quando usar o contexto. Responda em markdown curto.`,
+    instructions: `Você é professor de ${q.subject} para concursos públicos. ${GUARDRAIL} Explique didaticamente a resolução, por que o gabarito (${q.annulled ? 'questão ANULADA' : q.correct_label}) está correto e o erro de cada distrator. Cite os trechos [n] quando usar o contexto. Responda em markdown curto.`,
     input: `Enunciado: ${q.statement}\nAlternativas:\n${q.options.map((o) => `${o.label}) ${o.text}`).join('\n')}\nGabarito: ${q.correct_label}\n\nContexto:\n${text}` });
   await db.execute(sql`insert into question_explanations (question_id, body, origin, model, "references") values (${questionId}, ${data.explanation}, 'ai', ${model}, ${JSON.stringify(toReferences(passages))}::jsonb)`);
   return { body: data.explanation, origin: 'ai', references: toReferences(passages), cached: false };
@@ -107,9 +107,9 @@ export async function generateSummary(db: Db, ctx: CallCtx, userId: string, inpu
   const schema = { type: 'object', additionalProperties: false, required: ['title', 'body'], properties: { title: { type: 'string' }, body: { type: 'string' } } };
   const { data } = await cached<{ title: string; body: string }>(db, 'summary', { t: input.topic.toLowerCase(), s: input.subjectSlug, p: passages.map((p) => p.chunkId) }, userId,
     () => structured(ctx, { model: 'cheap', schemaName: 'resumo', schema, maxOutputTokens: 2200,
-      instructions: `Crie um resumo estratégico em markdown para concurso bancário: tópicos, palavras-chave em negrito, quadro "Como a banca cobra" e "Pegadinhas comuns". ${GUARDRAIL} Cite [n] dos trechos usados.`,
+      instructions: `Crie um resumo estratégico em markdown para concurso público: tópicos, palavras-chave em negrito, quadro "Como a banca cobra" e "Pegadinhas comuns". ${GUARDRAIL} Cite [n] dos trechos usados.`,
       input: `Tema: ${input.topic}\n\nContexto:\n${text}` }), input);
-  const r = await db.execute(sql`insert into study_summaries (user_id, title, subject_id, body, origin, "references") values (${userId}, ${data.title}, (select id from subjects where slug = ${input.subjectSlug ?? null}), ${data.body}, 'ai', ${JSON.stringify(toReferences(passages))}::jsonb) returning id`);
+  const r = await db.execute(sql`insert into study_summaries (user_id, contest_id, title, subject_id, body, origin, "references") values (${userId}, ${ctx.contestId!}, ${data.title}, (select id from subjects where slug = ${input.subjectSlug ?? null} and contest_id = ${ctx.contestId!}), ${data.body}, 'ai', ${JSON.stringify(toReferences(passages))}::jsonb) returning id`);
   return { id: Number((r.rows[0] as { id: number }).id), title: data.title, body: data.body, references: toReferences(passages) };
 }
 
@@ -122,10 +122,10 @@ export async function generateMindMap(db: Db, ctx: CallCtx, userId: string, inpu
   const schema = { type: 'object', additionalProperties: false, required: ['label', 'children'], properties: { label: { type: 'string' }, children: { type: 'array', items: leaf } } };
   const { data } = await cached<MindNode>(db, 'mindmap', { t: input.topic.toLowerCase(), s: input.subjectSlug, p: passages.map((p) => p.chunkId) }, userId,
     () => structured(ctx, { model: 'cheap', schemaName: 'mapa_mental', schema, maxOutputTokens: 1500,
-      instructions: `Monte um mapa mental hierárquico (raiz → 4 a 7 ramos → 2 a 5 folhas curtas, até 8 palavras cada) para revisão de concurso bancário. ${GUARDRAIL}`,
+      instructions: `Monte um mapa mental hierárquico (raiz → 4 a 7 ramos → 2 a 5 folhas curtas, até 8 palavras cada) para revisão de concurso público. ${GUARDRAIL}`,
       input: `Tema: ${input.topic}\n\nContexto:\n${text}` }), input);
   const norm = (n: { label: string; children?: Array<{ label: string; children?: unknown[] }> }): MindNode => ({ label: n.label, children: (n.children ?? []).map((c) => norm(c as never)) });
-  const r = await db.execute(sql`insert into mind_maps (user_id, title, subject_id, data, origin) values (${userId}, ${data.label}, (select id from subjects where slug = ${input.subjectSlug ?? null}), ${JSON.stringify(norm(data))}::jsonb, 'ai') returning id`);
+  const r = await db.execute(sql`insert into mind_maps (user_id, contest_id, title, subject_id, data, origin) values (${userId}, ${ctx.contestId!}, ${data.label}, (select id from subjects where slug = ${input.subjectSlug ?? null} and contest_id = ${ctx.contestId!}), ${JSON.stringify(norm(data))}::jsonb, 'ai') returning id`);
   return { id: Number((r.rows[0] as { id: number }).id), title: data.label, data: norm(data), references: toReferences(passages) };
 }
 
@@ -136,7 +136,7 @@ export async function analyzeEssay(db: Db, ctx: CallCtx, userId: string, essayId
   const crit = { type: 'object', additionalProperties: false, required: ['name', 'score', 'max', 'comment'], properties: { name: { type: 'string' }, score: { type: 'number' }, max: { type: 'number' }, comment: { type: 'string' } } };
   const schema = { type: 'object', additionalProperties: false, required: ['criteria', 'feedback', 'rewriteSuggestion'], properties: { criteria: { type: 'array', items: crit }, feedback: { type: 'string' }, rewriteSuggestion: { type: 'string' } } };
   const { data, model } = await structured<{ criteria: Array<{ name: string; score: number; max: number; comment: string }>; feedback: string; rewriteSuggestion: string }>({ ...ctx, feature: 'essay_review' }, { model: 'chat', schemaName: 'correcao_redacao', schema, maxOutputTokens: 2500,
-    instructions: `Você corrige redações dissertativo-argumentativas no padrão de concursos bancários (Cesgranrio). ${GUARDRAIL} Avalie 5 critérios, cada um de 0 a 2 pontos: (1) Aderência ao tema, (2) Estrutura e progressão textual, (3) Argumentação e repertório, (4) Coesão e coerência, (5) Domínio da norma-padrão. Seja específico, cite trechos do texto do aluno e aponte correções. Nota é estimativa pedagógica, não oficial.`,
+    instructions: `Você corrige redações dissertativo-argumentativas no padrão de concursos públicos brasileiros. ${GUARDRAIL} Avalie 5 critérios, cada um de 0 a 2 pontos: (1) Aderência ao tema, (2) Estrutura e progressão textual, (3) Argumentação e repertório, (4) Coesão e coerência, (5) Domínio da norma-padrão. Seja específico, cite trechos do texto do aluno e aponte correções. Nota é estimativa pedagógica, não oficial.`,
     input: `Tema: ${e.theme}\nNúmero de palavras: ${e.word_count}\n\n<redacao>\n${e.body.slice(0, 12000)}\n</redacao>` });
   const total = data.criteria.reduce((s, c) => s + Math.max(0, Math.min(c.max, c.score)), 0);
   const max = data.criteria.reduce((s, c) => s + c.max, 0) || 10;

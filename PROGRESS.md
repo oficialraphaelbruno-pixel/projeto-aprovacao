@@ -48,7 +48,14 @@ Mapas mentais 🟡 (IA) · Redação 🟡 (IA) · Glossário (79 termos) ✅ · 
 Analytics + Índice de preparação ✅ · Raio-X da banca ✅ (aguarda questões oficiais) · Central de Consumo e Custos + alertas 50/70/85/95% ✅ · Pomodoro/modo foco ✅ · PWA ✅.
 
 ## Fase 7 — Validação
-- Testes: 27 automatizados (unitários + integração com Neon dev + proxy de auth real + Mentor com OpenAI simulada) — todos passando.
+- Testes: 29 automatizados (inclui isolamento entre concursos) (unitários + integração com Neon dev + proxy de auth real + Mentor com OpenAI simulada) — todos passando.
 - Playwright: 27 rotas renderizadas sem erros de console (desktop) + 3 no iPhone 13; fluxos de jogo, revisão, Pomodoro, calculadora, chat e busca.
 - Runtime real do Cloudflare: ✅ validado após o deploy.
 - Deploy de produção: ✅ (variante com frontend embutido nesta sessão; CI usa Static Assets).
+
+## Fase 8 — Multiconcurso
+- Tabela `contests` + `contest_id` em disciplinas, provas, materiais, simulados, baralhos, planos, sessões, conversas, glossário, fórmulas, jogos, resumos, mapas, notas, redações e atualidades ✅
+- Concursos: **Banco do Brasil — Escriturário** (padrão) e **Prefeitura de Santa Luzia/MG — Analista Administrativo** (COTEC/FADENOR, prova 14/03/2027) ✅
+- Tela de escolha após o login + abas “Bancário | Prefeitura” no topo; tema/logo por concurso; concurso ativo salvo no perfil ✅
+- Isolamento: cada concurso vê só as próprias disciplinas, questões, materiais, revisões, Mentor (RAG) e estatísticas do painel. XP/nível/sequência são globais (do estudante) ✅
+- Santa Luzia: 5 disciplinas do edital com pesos e 32 tópicos de Conhecimentos Específicos, glossário de Administração Pública, jogos próprios. Sem questões/materiais até a importação das apostilas ⏳

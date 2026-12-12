@@ -11,6 +11,8 @@ import { Button, Card, PageLoader, ErrorState, Badge, Progress } from '@/compone
 import { Latex, Markdown } from '@/components/Markdown';
 import { cn, shuffle } from '@/lib/utils';
 import { useActivityFeedback, type ActivityResult } from '@/hooks/useActivityFeedback';
+import { useContest } from '@/hooks/useContest';
+import { gameLabel } from '@/lib/games';
 
 type Result = { gameQuestionId?: number | null; refType?: 'glossary' | 'formula' | 'question' | 'game'; refId?: number; correct: boolean; timeMs?: number };
 interface QuizItem { id: number; prompt: string; answer: string; options: string[] | null; explanation: string | null; difficulty: number; src?: 'game' | 'question' }
@@ -179,10 +181,11 @@ function makeCalc() {
 }
 
 export default function GamePlay() {
-  const { slug = '' } = useParams(); const meta = META[slug]; const feedback = useActivityFeedback();
+  const { slug = '' } = useParams(); const feedback = useActivityFeedback(); const { active } = useContest();
+  const meta = META[slug] ? { ...META[slug], name: gameLabel(slug, active?.kind, { name: META[slug].name }).name } : undefined;
   const [round, setRound] = useState(0); const [summary, setSummary] = useState<{ score: number; correct: number; total: number; best?: number; xp?: number } | null>(null);
   const started = useRef(Date.now());
-  const q = useQuery({ queryKey: ['game', slug, round], queryFn: () => api<{ kind: string; items: Array<QuizItem & PairItem> }>(`/games/${slug}/content?n=${slug === 'quiz-relampago' ? 30 : slug === 'escada-da-aprovacao' ? 20 : 12}`), enabled: !!meta, staleTime: 0, refetchOnWindowFocus: false });
+  const q = useQuery({ queryKey: ['game', slug, round, active?.slug], queryFn: () => api<{ kind: string; items: Array<QuizItem & PairItem> }>(`/games/${slug}/content?n=${slug === 'quiz-relampago' ? 30 : slug === 'escada-da-aprovacao' ? 20 : 12}`), enabled: !!meta, staleTime: 0, refetchOnWindowFocus: false });
   const calcItems = useMemo(() => Array.from({ length: 10 }, makeCalc), [round]);
   const save = useMutation({ mutationFn: (b: { score: number; correct: number; wrong: number; maxStreak: number; results: Result[] }) => post<{ best: number; xpGained: number; activity: ActivityResult }>(`/games/${slug}/sessions`, { ...b, durationSeconds: Math.max(1, Math.round((Date.now() - started.current) / 1000)) }),
     onSuccess: (r) => { feedback(r.activity, r.xpGained); setSummary((s) => s && { ...s, best: r.best, xp: r.xpGained }); } });

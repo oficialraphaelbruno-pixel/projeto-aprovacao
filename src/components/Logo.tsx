@@ -1,9 +1,15 @@
 import { useId } from 'react';
 
-/** Marca do Banco do Brasil (imagem fornecida pelo usuário), exibida apenas dentro da área autenticada. */
-export function BBMark({ className = 'size-9' }: { className?: string }) {
-  return <img src="/bb-logo.png" alt="Banco do Brasil" className={`${className} shrink-0 rounded-xl`} width={36} height={36} />;
+import { useContest } from '@/hooks/useContest';
+
+/** Marca do concurso ativo (logo do órgão), exibida apenas dentro da área autenticada. */
+export function ContestMark({ className = 'size-9' }: { className?: string }) {
+  const { active } = useContest();
+  if (!active?.icon) return <AppIcon className={className} />;
+  return <img src={active.icon} alt={active.organization} className={`${className} shrink-0 rounded-xl bg-white object-contain`} width={36} height={36} />;
 }
+/** Compatibilidade: antiga marca do BB agora segue o concurso ativo. */
+export const BBMark = ContestMark;
 
 /** Ícone próprio do Projeto Aprovação nas cores do BB (usado no login e no PWA). */
 export function AppIcon({ className = 'size-9' }: { className?: string }) {
@@ -14,7 +20,7 @@ export function AppIcon({ className = 'size-9' }: { className?: string }) {
 
 export function Logo({ compact, bb }: { compact?: boolean; bb?: boolean }) {
   return <div className="flex items-center gap-2.5">
-    {bb ? <BBMark /> : <AppIcon />}
+    {bb ? <ContestMark /> : <AppIcon />}
     {!compact && <div className="leading-tight"><p className="text-[15px] font-extrabold tracking-wide">PROJETO APROVAÇÃO</p><p className="text-[11px] text-white/60">Estude com estratégia. Conquiste seu futuro.</p></div>}
     {compact && <p className="text-sm font-extrabold tracking-wide">PROJETO APROVAÇÃO</p>}
   </div>;

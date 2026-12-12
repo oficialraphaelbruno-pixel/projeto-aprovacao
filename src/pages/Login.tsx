@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { useNavigate, useLocation } from 'react-router';
 import { Lock, Mail, ShieldCheck } from 'lucide-react';
 import { signIn, requestPasswordReset } from '@/lib/auth';
+import { requestContestChoice } from '@/hooks/useContest';
 import { Button, Input, Field } from '@/components/ui';
 import { Logo } from '@/components/Logo';
 
@@ -21,6 +22,7 @@ export default function Login() {
     try {
       if (mode === 'forgot') { await requestPasswordReset(v.email); setSent(true); return; }
       await signIn(v.email, v.password);
+      requestContestChoice();
       nav((loc.state as { from?: string } | null)?.from ?? '/', { replace: true });
     } catch (e) { setError((e as Error).message); }
   });
