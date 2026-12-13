@@ -266,6 +266,128 @@ export const EN_UNITS: EnUnit[] = [
       } },
     ],
   },
+  {
+    slug: 'en-financas', name: 'Finanças e investimentos', block: 'Nível A2–B1', color: '#0f766e', icon: 'trending-up',
+    lessons: [
+      { name: 'Dinheiro no dia a dia', lesson: {
+        intro: 'O vocabulário para falar de salário, contas e orçamento — útil em viagens, no trabalho e para ler notícias.',
+        points: [
+          'income (renda), salary (salário mensal/anual), wage (pagamento por hora), expenses (despesas), budget (orçamento).',
+          'savings (economias), debt (dívida), bill (conta a pagar), receipt (recibo), refund (reembolso).',
+          'Banco: checking account (conta corrente), savings account (poupança), balance (saldo), to withdraw (sacar), to deposit (depositar), to transfer (transferir).',
+          'Expressões: I\'m on a budget (estou controlando gastos) · I\'m saving up for… (juntando dinheiro para…) · to make ends meet (fechar as contas do mês).',
+        ],
+        examples: [{ en: 'I\'m saving up for a new car.', pt: 'Estou juntando dinheiro para um carro novo.' }, { en: 'My expenses are higher than my income.', pt: 'Minhas despesas são maiores que minha renda.' }, { en: 'What is my account balance?', pt: 'Qual é o saldo da minha conta?' }, { en: 'I need to withdraw some cash.', pt: 'Preciso sacar um pouco de dinheiro.' }, { en: 'It\'s hard to make ends meet.', pt: 'É difícil fechar as contas do mês.' }],
+        tip: '“Bill” é a conta a pagar (luz, restaurante); “account” é a conta no banco.',
+      } },
+      { name: 'Crédito, juros e parcelas', lesson: {
+        intro: 'Como falar de empréstimos, cartão e financiamento sem se confundir.',
+        points: [
+          'interest (juros), interest rate (taxa de juros), loan (empréstimo), credit card (cartão de crédito), credit score (pontuação de crédito).',
+          'installment (parcela): to pay in installments (pagar parcelado) · down payment (entrada).',
+          'mortgage (financiamento imobiliário/hipoteca) · overdraft (cheque especial) · late fee (multa por atraso).',
+          'Juros: simple interest (simples) e compound interest (compostos).',
+        ],
+        examples: [{ en: 'Can I pay in installments?', pt: 'Posso pagar parcelado?' }, { en: 'What is the interest rate?', pt: 'Qual é a taxa de juros?' }, { en: 'We need a down payment of ten percent.', pt: 'Precisamos de uma entrada de dez por cento.' }, { en: 'They took out a mortgage to buy a house.', pt: 'Eles fizeram um financiamento para comprar uma casa.' }, { en: 'Compound interest works for you or against you.', pt: 'Os juros compostos trabalham a seu favor ou contra você.' }],
+        tip: '“Juros” é interest (no singular) — nunca “juices”.',
+      } },
+      { name: 'Investimentos', lesson: {
+        intro: 'Os termos básicos do mundo dos investimentos, presentes em notícias, vídeos e aplicativos.',
+        points: [
+          'stock / share (ação), stock market (bolsa de valores), bond (título de renda fixa), dividend (dividendo), portfolio (carteira).',
+          'mutual fund (fundo de investimento), index fund / ETF (fundo de índice), return (retorno), yield (rendimento), risk (risco).',
+          'bull market (mercado em alta) × bear market (mercado em queda) · to diversify (diversificar) · long term (longo prazo).',
+          'Verbos: to invest in, to buy, to sell, to hold (manter), stocks went up/down (subiram/caíram).',
+        ],
+        examples: [{ en: 'I invest a little every month.', pt: 'Eu invisto um pouco todo mês.' }, { en: 'Don\'t put all your eggs in one basket.', pt: 'Não coloque todos os ovos na mesma cesta (diversifique).' }, { en: 'The stock market went down today.', pt: 'A bolsa caiu hoje.' }, { en: 'This fund pays monthly dividends.', pt: 'Este fundo paga dividendos mensais.' }, { en: 'I\'m a long-term investor.', pt: 'Sou um investidor de longo prazo.' }],
+        tip: 'Bull (touro) ataca de baixo para cima = alta; bear (urso) ataca de cima para baixo = queda.',
+      } },
+      { name: 'Notícias de economia e números do mercado', lesson: {
+        intro: 'Para ler manchetes econômicas e entender os números que aparecem nelas.',
+        points: [
+          'GDP (PIB), inflation (inflação), unemployment (desemprego), recession (recessão), central bank (banco central), the Fed (banco central dos EUA).',
+          'exchange rate (câmbio): The dollar rose 2% against the real (o dólar subiu 2% frente ao real).',
+          'Rates rise / fall / remain unchanged (sobem / caem / ficam estáveis); a quarter-point cut = corte de 0,25 ponto percentual.',
+          'Leitura: $1.5 million = one point five million dollars; 3.25% = three point two five percent; $2bn = two billion dollars.',
+        ],
+        examples: [{ en: 'Inflation fell to three point five percent.', pt: 'A inflação caiu para 3,5%.' }, { en: 'The central bank raised interest rates.', pt: 'O banco central aumentou os juros.' }, { en: 'The company made two billion dollars in profit.', pt: 'A empresa teve dois bilhões de dólares de lucro.' }, { en: 'The dollar went up against the real.', pt: 'O dólar subiu frente ao real.' }],
+        tip: '“Billion” em inglês é bilhão (mil milhões) — não confunda com o antigo “bilião” de Portugal.',
+      } },
+      { name: 'Conversas sobre dinheiro', lesson: {
+        intro: 'Frases para negociar, pedir desconto e falar de salário.',
+        points: [
+          'Is there a discount if I pay in cash? · Can you give me a better price?',
+          'What\'s the salary range for this position? (faixa salarial) · Are there any benefits? (benefícios)',
+          'It\'s worth it (vale a pena) · It\'s a rip-off (é um roubo/caro demais) · It\'s a good deal (bom negócio).',
+        ],
+        examples: [{ en: 'Is there a discount if I pay in cash?', pt: 'Tem desconto se eu pagar à vista?' }, { en: 'That\'s a good deal.', pt: 'Isso é um bom negócio.' }, { en: 'Twenty dollars for a coffee? What a rip-off!', pt: 'Vinte dólares num café? Que roubo!' }, { en: 'Is it worth it?', pt: 'Vale a pena?' }],
+      } },
+    ],
+  },
+  {
+    slug: 'en-girias', name: 'Gírias e inglês das ruas', block: 'Nível A2–B2', color: '#db2777', icon: 'flame',
+    lessons: [
+      { name: 'Inglês falado: gonna, wanna, gotta', lesson: {
+        intro: 'Na fala rápida de filmes, séries e jogos, várias palavras se juntam. Entender isso muda tudo.',
+        points: [
+          'gonna = going to · wanna = want to · gotta = have got to (tenho que) · kinda = kind of (meio que) · sorta = sort of · lemme = let me · gimme = give me · dunno = don\'t know.',
+          'ain\'t = am not / isn\'t / aren\'t / haven\'t (bem informal) · y\'all = you all (vocês, sul dos EUA).',
+          'Use na fala informal e em mensagens; evite em textos formais e provas.',
+        ],
+        examples: [{ en: 'I\'m gonna call you later.', pt: 'Vou te ligar mais tarde.' }, { en: 'I wanna go home.', pt: 'Quero ir para casa.' }, { en: 'I gotta go.', pt: 'Tenho que ir.' }, { en: 'I dunno, man.', pt: 'Sei lá, cara.' }, { en: 'It ain\'t over yet.', pt: 'Ainda não acabou.' }],
+        tip: 'Ao escrever formalmente, volte à forma completa: going to, want to, have to.',
+      } },
+      { name: 'Gírias do dia a dia', lesson: {
+        intro: 'As gírias mais comuns entre amigos nos EUA.',
+        points: [
+          'What\'s up? / Sup? (E aí?) · dude / bro / man (cara, mano) · cool / awesome (legal, demais).',
+          'chill (tranquilo; relaxar) · hang out (sair, ficar junto) · my bad (foi mal) · no way! (não acredito!) · for real? (sério?).',
+          'I\'m down (topo) · I\'m beat (estou morto de cansado) · to be into something (curtir algo).',
+        ],
+        examples: [{ en: 'What\'s up, bro?', pt: 'E aí, mano?' }, { en: 'Wanna hang out tonight? — I\'m down.', pt: 'Quer sair hoje à noite? — Topo.' }, { en: 'My bad, I forgot.', pt: 'Foi mal, esqueci.' }, { en: 'I\'m beat. I\'m going to bed.', pt: 'Estou morto. Vou dormir.' }, { en: 'I\'m really into soccer.', pt: 'Eu curto muito futebol.' }],
+      } },
+      { name: 'Gírias de séries e internet', lesson: {
+        intro: 'Expressões que aparecem em séries, redes sociais e chats de jogos online.',
+        points: [
+          'no cap (sem mentira) · for real (sério) · low-key (meio que, discretamente) · bet (fechado, combinado).',
+          'salty (chateado, ressentido) · to ghost someone (sumir sem dar satisfação) · to flex (ostentar) · vibe (clima, energia).',
+          'sus (suspeito) · GOAT = Greatest Of All Time (o melhor de todos) · spill the tea (contar a fofoca) · FOMO (medo de ficar de fora).',
+        ],
+        examples: [{ en: 'That game was fire, no cap.', pt: 'Aquele jogo foi incrível, sem mentira.' }, { en: 'Meet at eight? — Bet.', pt: 'Nos vemos às oito? — Fechado.' }, { en: 'He\'s salty because he lost.', pt: 'Ele está chateado porque perdeu.' }, { en: 'She ghosted me after the date.', pt: 'Ela sumiu depois do encontro.' }, { en: 'Pelé is the GOAT.', pt: 'Pelé é o maior de todos os tempos.' }],
+        tip: 'Gírias de internet mudam rápido. Entenda quando ouvir, mas use com moderação.',
+      } },
+      { name: 'Gírias de rua, ação e dinheiro (filmes e jogos)', lesson: {
+        intro: 'Vocabulário típico de filmes de ação, séries policiais e jogos de mundo aberto.',
+        points: [
+          'Dinheiro: bucks (dólares) · a grand (mil dólares) · cash (dinheiro vivo) · loaded (cheio da grana) · broke (sem grana) · hustle (correria, ganha-pão).',
+          'Pessoas e lugares: homie (parceiro, amigo próximo) · crib (casa) · ride (carro) · the cops (a polícia).',
+          'Ação: busted (pego, flagrado) · to get away (fugir, escapar) · to bail (vazar, ir embora; bail também é fiança) · beef (treta, rixa) · snitch (dedo-duro) · watch your back (se cuida, fica esperto).',
+        ],
+        examples: [{ en: 'That car costs fifty grand.', pt: 'Aquele carro custa cinquenta mil dólares.' }, { en: 'I\'m broke until payday.', pt: 'Estou sem grana até o dia do pagamento.' }, { en: 'Nice ride!', pt: 'Belo carro!' }, { en: 'The cops are coming, let\'s bail!', pt: 'A polícia está chegando, vamos vazar!' }, { en: 'He got busted.', pt: 'Ele foi pego.' }],
+        tip: 'Nos EUA, “five grand” = 5 mil dólares e “a buck” = 1 dólar.',
+      } },
+      { name: 'Linguagem forte: reconhecer, não usar', lesson: {
+        intro: 'Filmes e jogos usam muitos palavrões. Saber o que significam ajuda a entender o tom da cena — mas evite usar.',
+        points: [
+          'Leves: damn (droga) · hell (inferno, “caramba”) · crap (porcaria) · screw it (dane-se).',
+          'pissed (off) nos EUA = irritado, puto (no Reino Unido, “pissed” = bêbado) · to screw up (fazer besteira).',
+          'A “F-word” é usada como intensificador de quase tudo (raiva, surpresa, ênfase). Em legendas costuma ser suavizada.',
+          'No trabalho, em provas e com desconhecidos, prefira: annoyed (irritado), mess up (errar), forget it (deixa pra lá).',
+        ],
+        examples: [{ en: 'Damn, I missed the bus.', pt: 'Droga, perdi o ônibus.' }, { en: 'He was pissed off.', pt: 'Ele ficou irritado.' }, { en: 'I screwed up the test.', pt: 'Fui mal na prova.' }, { en: 'Forget it, it doesn\'t matter.', pt: 'Deixa pra lá, não importa.' }],
+        tip: 'Entender um palavrão não é o mesmo que poder usá-lo: o peso dele muda muito com o contexto.',
+      } },
+      { name: 'Expressões idiomáticas', lesson: {
+        intro: 'Expressões que não se traduzem palavra por palavra e aparecem o tempo todo.',
+        points: [
+          'piece of cake (moleza) · break a leg (boa sorte, no teatro) · hit the sack (ir dormir) · call it a day (encerrar por hoje).',
+          'under the weather (meio doente) · it\'s not rocket science (não é nenhum bicho de sete cabeças) · the ball is in your court (a decisão é sua).',
+          'once in a blue moon (muito raramente) · cost an arm and a leg (custar os olhos da cara) · get the hang of it (pegar o jeito).',
+        ],
+        examples: [{ en: 'The test was a piece of cake.', pt: 'A prova foi moleza.' }, { en: 'Let\'s call it a day.', pt: 'Vamos encerrar por hoje.' }, { en: 'That phone cost an arm and a leg.', pt: 'Aquele celular custou os olhos da cara.' }, { en: 'You\'ll get the hang of it.', pt: 'Você vai pegar o jeito.' }, { en: 'I\'m feeling a bit under the weather.', pt: 'Estou meio indisposto.' }],
+      } },
+    ],
+  },
 ];
 
 /** Vocabulário (EN → PT) com exemplo. Categoria = tema; unit = unidade relacionada. */
@@ -292,6 +414,10 @@ export const EN_VOCAB: Array<{ term: string; pt: string; category: string; examp
   ...([['soccer', 'futebol (EUA)', 'Do you play soccer on weekends?'], ['football', 'futebol (Reino Unido) / futebol americano (EUA)', 'Football is popular in England.'], ['team', 'time, equipe', 'Our team won today.'], ['player', 'jogador', 'He is a great player.'], ['coach', 'técnico, treinador', 'The coach is angry.'], ['referee', 'árbitro', 'The referee stopped the game.'], ['fan', 'torcedor, fã', 'The fans are happy.'], ['goalkeeper', 'goleiro', 'The goalkeeper made a great save.'], ['defender', 'zagueiro, defensor', 'He plays as a defender.'], ['midfielder', 'meio-campista', 'She is a creative midfielder.'], ['striker', 'atacante, centroavante', 'The striker scored twice.'], ['pitch', 'campo (de jogo)', 'The players are on the pitch.'], ['match', 'partida', 'The match starts at four.'], ['to score', 'marcar (gol, ponto)', 'He scored in the last minute.'], ['draw', 'empate (UK)', 'The game ended in a draw.'], ['to win', 'vencer (won)', 'We won three to one.'], ['to lose', 'perder (lost)', 'They lost two-nil.'], ['nil', 'zero (em placares, UK)', 'It finished two-nil.'], ['foul', 'falta', 'That was a foul!'], ['free kick', 'cobrança de falta', 'He scored from a free kick.'], ['penalty', 'pênalti', 'The referee gave a penalty.'], ['offside', 'impedimento', 'The goal was offside.'], ['corner', 'escanteio', 'They have a corner.'], ['throw-in', 'lateral (arremesso)', 'It\'s a throw-in for Brazil.'], ['yellow card', 'cartão amarelo', 'He got a yellow card.'], ['red card', 'cartão vermelho', 'A red card means you leave the game.'], ['half-time', 'intervalo', 'The score at half-time was one all.'], ['extra time', 'prorrogação', 'The final went to extra time.'], ['penalty shoot-out', 'disputa de pênaltis', 'They won the penalty shoot-out.'], ['league table', 'tabela de classificação', 'We are third in the league table.'], ['to support', 'torcer por, apoiar', 'Which team do you support?'], ['league', 'liga, campeonato', 'It is the best league in the world.']] as const).map(([term, pt, example]) => ({ term, pt, example, category: 'Esportes e futebol', unit: 'en-esportes' })),
   // Números ordinais
   ...([['first', 'primeiro (1st)', 'We finished in first place.'], ['second', 'segundo (2nd)', 'He came second.'], ['third', 'terceiro (3rd)', 'It is my third match.'], ['fifth', 'quinto (5th)', 'Today is the fifth of May.'], ['ninth', 'nono (9th)', 'She lives on the ninth floor.'], ['twelfth', 'décimo segundo (12th)', 'Our team is twelfth.'], ['twentieth', 'vigésimo (20th)', 'It is the twentieth game of the season.']] as const).map(([term, pt, example]) => ({ term, pt, example, category: 'Números ordinais', unit: 'en-fundamentos' })),
+  // Finanças e investimentos
+  ...([['income', 'renda', 'My income is not very high.'], ['wage', 'salário por hora/semana', 'The minimum wage went up.'], ['expenses', 'despesas', 'I track all my expenses.'], ['budget', 'orçamento', 'I\'m on a tight budget.'], ['savings', 'economias, poupança', 'I keep my savings in a separate account.'], ['balance', 'saldo', 'Check your balance before paying.'], ['to withdraw', 'sacar (withdrew, withdrawn)', 'I withdrew two hundred dollars.'], ['to deposit', 'depositar', 'I deposit part of my salary every month.'], ['interest', 'juros', 'The interest on this loan is high.'], ['interest rate', 'taxa de juros', 'The interest rate is ten percent a year.'], ['installment', 'parcela', 'I paid in twelve installments.'], ['down payment', 'entrada (pagamento inicial)', 'We made a down payment on the house.'], ['mortgage', 'financiamento imobiliário, hipoteca', 'They pay their mortgage every month.'], ['overdraft', 'cheque especial', 'Avoid using your overdraft.'], ['stock', 'ação (de empresa)', 'She bought stocks of a tech company.'], ['stock market', 'bolsa de valores', 'The stock market is very volatile.'], ['bond', 'título de renda fixa', 'Government bonds are less risky.'], ['dividend', 'dividendo', 'This company pays good dividends.'], ['portfolio', 'carteira de investimentos', 'Diversify your portfolio.'], ['return', 'retorno, rentabilidade', 'The return was eight percent last year.'], ['yield', 'rendimento', 'This bond has a high yield.'], ['mutual fund', 'fundo de investimento', 'I put money in a mutual fund.'], ['bull market', 'mercado em alta', 'Prices rise in a bull market.'], ['bear market', 'mercado em queda', 'Many investors panic in a bear market.'], ['inflation', 'inflação', 'Inflation makes everything more expensive.'], ['GDP', 'PIB (produto interno bruto)', 'The GDP grew two percent.'], ['exchange rate', 'taxa de câmbio', 'The exchange rate changes every day.'], ['to invest', 'investir', 'I want to invest for the long term.'], ['profit', 'lucro', 'The company made a big profit.'], ['good deal', 'bom negócio', 'That was a good deal.'], ['rip-off', 'roubo (preço abusivo)', 'Ten dollars for water is a rip-off.'], ['worth it', 'vale a pena', 'Learning English is worth it.']] as const).map(([term, pt, example]) => ({ term, pt, example, category: 'Finanças e investimentos', unit: 'en-financas' })),
+  // Gírias e expressões
+  ...([['gonna', 'vou (going to, informal)', 'I\'m gonna win this game.'], ['wanna', 'quero (want to, informal)', 'Do you wanna play?'], ['gotta', 'tenho que (have got to, informal)', 'I gotta go now.'], ['dunno', 'sei lá (don\'t know)', 'I dunno where he is.'], ['dude', 'cara (gíria)', 'Dude, that was awesome!'], ['chill', 'tranquilo; relaxar', 'Just chill, everything is fine.'], ['to hang out', 'sair, passar tempo junto', 'We hang out every Friday.'], ['my bad', 'foi mal', 'My bad, I was wrong.'], ['no way', 'não acredito, de jeito nenhum', 'No way! You won?'], ['I\'m down', 'topo, estou dentro', 'Pizza tonight? I\'m down.'], ['no cap', 'sem mentira, é sério', 'This is the best burger in town, no cap.'], ['bet', 'fechado, combinado (gíria)', 'See you at six? Bet.'], ['salty', 'chateado, ressentido (gíria)', 'Don\'t be salty, it\'s just a game.'], ['to ghost', 'sumir sem dar satisfação', 'He ghosted all his friends.'], ['to flex', 'ostentar, se exibir', 'He loves to flex his new car.'], ['sus', 'suspeito (gíria)', 'That guy looks sus.'], ['GOAT', 'o melhor de todos os tempos', 'Many people say Messi is the GOAT.'], ['bucks', 'dólares (gíria)', 'It costs twenty bucks.'], ['a grand', 'mil dólares (gíria)', 'He paid ten grand for that car.'], ['broke', 'sem dinheiro, quebrado', 'I can\'t go out, I\'m broke.'], ['loaded', 'cheio da grana', 'His family is loaded.'], ['homie', 'parceiro, amigo próximo', 'He\'s my homie since school.'], ['ride', 'carro (gíria)', 'Nice ride, man!'], ['busted', 'pego, flagrado', 'You\'re busted!'], ['to have beef', 'ter treta, rixa (gíria)', 'They have beef with each other.'], ['snitch', 'dedo-duro', 'Nobody likes a snitch.'], ['piece of cake', 'moleza', 'This level is a piece of cake.'], ['to call it a day', 'encerrar por hoje', 'I\'m tired, let\'s call it a day.'], ['under the weather', 'meio doente, indisposto', 'I\'m a bit under the weather today.'], ['to get the hang of it', 'pegar o jeito', 'Keep practicing, you\'ll get the hang of it.']] as const).map(([term, pt, example]) => ({ term, pt, example, category: 'Gírias e expressões', unit: 'en-girias' })),
 ];
 
 /** Frases para Fale a frase / Monte a frase / Ouça e escreva. */
@@ -358,6 +484,19 @@ export const EN_PHRASES: Array<{ en: string; pt: string; unit: string; level: 1 
   { en: 'They won on penalties.', pt: 'Eles venceram nos pênaltis.', unit: 'en-esportes', level: 2 },
   { en: 'I was born in nineteen ninety-five.', pt: 'Eu nasci em mil novecentos e noventa e cinco.', unit: 'en-fundamentos', level: 2 },
   { en: 'Today is the twenty-first of June.', pt: 'Hoje é vinte e um de junho.', unit: 'en-fundamentos', level: 2 },
+  { en: 'Can I pay in installments?', pt: 'Posso pagar parcelado?', unit: 'en-financas', level: 1 },
+  { en: 'What is the interest rate?', pt: 'Qual é a taxa de juros?', unit: 'en-financas', level: 1 },
+  { en: 'I\'m saving up for a new car.', pt: 'Estou juntando dinheiro para um carro novo.', unit: 'en-financas', level: 2 },
+  { en: 'I invest a little every month.', pt: 'Eu invisto um pouco todo mês.', unit: 'en-financas', level: 2 },
+  { en: 'The stock market went down today.', pt: 'A bolsa caiu hoje.', unit: 'en-financas', level: 2 },
+  { en: 'Is there a discount if I pay in cash?', pt: 'Tem desconto se eu pagar à vista?', unit: 'en-financas', level: 3 },
+  { en: 'I\'m gonna call you later.', pt: 'Vou te ligar mais tarde (informal).', unit: 'en-girias', level: 1 },
+  { en: 'I gotta go now.', pt: 'Tenho que ir agora (informal).', unit: 'en-girias', level: 1 },
+  { en: 'My bad, I forgot.', pt: 'Foi mal, esqueci.', unit: 'en-girias', level: 1 },
+  { en: 'Wanna hang out tonight?', pt: 'Quer sair hoje à noite? (informal)', unit: 'en-girias', level: 2 },
+  { en: 'I can\'t go out, I\'m broke.', pt: 'Não posso sair, estou sem grana.', unit: 'en-girias', level: 2 },
+  { en: 'The cops are coming, let\'s bail!', pt: 'A polícia está chegando, vamos vazar!', unit: 'en-girias', level: 3 },
+  { en: 'Let\'s call it a day.', pt: 'Vamos encerrar por hoje.', unit: 'en-girias', level: 2 },
 ];
 
 /** Complete a frase (gramática). A lacuna é marcada com ___. */
@@ -411,6 +550,17 @@ export const EN_GAPS: Array<{ sentence: string; answer: string; options: string[
   { sentence: 'We finished in ___ place. (3º)', answer: 'third', options: ['third', 'three', 'threeth', 'thirth'], explanation: 'Ordinal de three é third.', unit: 'en-fundamentos' },
   { sentence: 'My birthday is on the ___ of May. (2)', answer: 'second', options: ['second', 'two', 'twoth', 'secondth'], explanation: 'Datas usam ordinais: the second of May.', unit: 'en-fundamentos' },
   { sentence: '2.5 is read “two ___ five”.', answer: 'point', options: ['point', 'comma', 'dot', 'and'], explanation: 'Decimais em inglês: ponto, lido “point”.', unit: 'en-fundamentos' },
+  { sentence: 'Can I pay in ___? (parcelas)', answer: 'installments', options: ['installments', 'parcels', 'pieces', 'parts'], explanation: 'Parcela = installment. “Parcel” é encomenda/pacote.', unit: 'en-financas' },
+  { sentence: 'The ___ rate is 10% a year. (juros)', answer: 'interest', options: ['interest', 'juice', 'tax', 'fee'], explanation: 'Juros = interest.', unit: 'en-financas' },
+  { sentence: 'I\'m saving ___ for a trip.', answer: 'up', options: ['up', 'on', 'in', 'to'], explanation: 'Save up for = juntar dinheiro para.', unit: 'en-financas' },
+  { sentence: 'Stocks went ___ today. (subiram)', answer: 'up', options: ['up', 'down', 'over', 'on'], explanation: 'Go up = subir; go down = cair.', unit: 'en-financas' },
+  { sentence: 'In a ___ market, prices fall. (urso)', answer: 'bear', options: ['bear', 'bull', 'wolf', 'lion'], explanation: 'Bear market = mercado em queda; bull = em alta.', unit: 'en-financas' },
+  { sentence: 'I\'m ___ call you later. (going to, informal)', answer: 'gonna', options: ['gonna', 'wanna', 'gotta', 'kinda'], explanation: 'Gonna = going to.', unit: 'en-girias' },
+  { sentence: 'I ___ go now, my boss is calling. (have to, informal)', answer: 'gotta', options: ['gotta', 'gonna', 'wanna', 'dunno'], explanation: 'Gotta = have got to (tenho que).', unit: 'en-girias' },
+  { sentence: 'My ___! I didn\'t see you there. (foi mal)', answer: 'bad', options: ['bad', 'sorry', 'wrong', 'fault'], explanation: 'My bad = foi mal (informal).', unit: 'en-girias' },
+  { sentence: 'That was the best game ever, no ___. (sem mentira)', answer: 'cap', options: ['cap', 'hat', 'lie', 'joke'], explanation: 'No cap = sem mentira, é sério.', unit: 'en-girias' },
+  { sentence: 'I can\'t buy it, I\'m ___. (sem grana)', answer: 'broke', options: ['broke', 'broken', 'loaded', 'cash'], explanation: 'Broke = sem dinheiro; loaded = cheio da grana.', unit: 'en-girias' },
+  { sentence: 'I\'m tired. Let\'s call it a ___.', answer: 'day', options: ['day', 'night', 'time', 'end'], explanation: 'Call it a day = encerrar por hoje.', unit: 'en-girias' },
 ];
 
 /** Verdadeiro ou falso sobre regras e vocabulário (trap = pegadinha). */
@@ -450,6 +600,20 @@ export const EN_TRUE_FALSE: Array<{ statement: string; answer: boolean; explanat
   { statement: 'Em inglês, 3.5 é lido “three comma five”.', answer: false, explanation: 'Decimal usa ponto: three point five.', trap: true },
   { statement: 'O ordinal de “one” é “oneth”.', answer: false, explanation: '1st = first. Também irregulares: second, third, fifth, ninth, twelfth.', trap: true },
   { statement: 'Uma partida de futebol tem dois tempos de 45 minutos.', answer: true, explanation: 'Two halves of forty-five minutes, mais os acréscimos (stoppage time).' },
+  { statement: '“Interest”, em finanças, significa juros.', answer: true, explanation: 'Interest rate = taxa de juros.' },
+  { statement: '“Mortgage” significa poupança.', answer: false, explanation: 'Mortgage = financiamento imobiliário/hipoteca. Poupança = savings.', trap: true },
+  { statement: '“Bull market” é um mercado em queda.', answer: false, explanation: 'Bull market = alta; bear market = queda.', trap: true },
+  { statement: '“Stock” pode significar ação de uma empresa.', answer: true, explanation: 'Também se diz “share”. Stock market = bolsa.' },
+  { statement: '“Parcel” é a forma certa de dizer parcela de pagamento.', answer: false, explanation: 'Parcela = installment. Parcel = pacote/encomenda.', trap: true },
+  { statement: '“Billion” em inglês equivale a um bilhão (mil milhões).', answer: true, explanation: '1,000,000,000 = one billion.' },
+  { statement: '“Gonna” é a forma informal de “going to”.', answer: true, explanation: 'I\'m gonna = I\'m going to.' },
+  { statement: '“Ain\'t” é adequado em textos formais.', answer: false, explanation: 'É bem informal; evite em textos formais e provas.', trap: true },
+  { statement: 'Na gíria, “broke” significa sem dinheiro.', answer: true, explanation: 'I\'m broke = estou sem grana.' },
+  { statement: 'Na gíria, “salty” significa feliz e animado.', answer: false, explanation: 'Salty = chateado, ressentido.', trap: true },
+  { statement: '“A grand” significa mil dólares.', answer: true, explanation: 'Ten grand = dez mil dólares.' },
+  { statement: '“To ghost someone” é sumir sem dar satisfação.', answer: true, explanation: 'She ghosted me = ela sumiu.' },
+  { statement: '“Piece of cake” significa algo muito difícil.', answer: false, explanation: 'Piece of cake = moleza, muito fácil.', trap: true },
+  { statement: 'Nos EUA, “pissed” costuma significar irritado; no Reino Unido, bêbado.', answer: true, explanation: 'Mesma palavra, sentidos diferentes conforme o país.' },
 ];
 
 /** Como se diz em inglês? (PT → EN) com distratores comuns de brasileiros. */
@@ -476,6 +640,11 @@ export const EN_TRANSLATE: Array<{ pt: string; en: string; wrong: [string, strin
   { pt: 'Para qual time você torce?', en: 'Which team do you support?', wrong: ['Which team do you twist for?', 'Which team are you cheering?', 'Which team you support?'], explanation: 'Torcer = support. Pergunta com do.' },
   { pt: 'Ele estava impedido.', en: 'He was offside.', wrong: ['He was impeded.', 'He was in offside.', 'He were offside.'], explanation: 'Impedimento = offside (sem “in”).' },
   { pt: 'Nós ganhamos de 3 a 1.', en: 'We won three to one.', wrong: ['We gained three to one.', 'We winned three to one.', 'We won three for one.'], explanation: 'Ganhar jogo = win (won). “Gain” é ganhar peso/vantagem.' },
+  { pt: 'Posso pagar parcelado?', en: 'Can I pay in installments?', wrong: ['Can I pay parceled?', 'Can I pay in parcels?', 'Can I pay divided?'], explanation: 'Parcelar = pay in installments.' },
+  { pt: 'Estou sem dinheiro.', en: 'I\'m broke.', wrong: ['I\'m broken.', 'I\'m without money of.', 'I have no moneys.'], explanation: 'Broke = sem grana (broken = quebrado).' },
+  { pt: 'Vale a pena.', en: 'It\'s worth it.', wrong: ['It\'s worth the pain.', 'It values the pen.', 'It\'s worthy it.'], explanation: 'Expressão fixa: it\'s worth it.' },
+  { pt: 'Foi mal, eu esqueci.', en: 'My bad, I forgot.', wrong: ['Was bad, I forgot.', 'My wrong, I forget.', 'It was evil, I forgot.'], explanation: 'My bad = foi mal (informal).' },
+  { pt: 'A bolsa caiu hoje.', en: 'The stock market went down today.', wrong: ['The purse fell today.', 'The bag dropped today.', 'The stock market falled today.'], explanation: 'Bolsa de valores = stock market (purse/bag = bolsa de mão).' },
 ];
 
 /** Temas para a prática de escrita corrigida pela IA. */
@@ -489,6 +658,8 @@ export const EN_WRITING_PROMPTS = [
   'Write about a person you admire and why.',
   'Describe your dream trip: where you want to go, with whom and what you want to see.',
   'Write about your favorite team or sport: who you support, the best game you saw and the final score.',
+  'Explain your financial goals: how you save money, what you want to buy and how you plan to invest.',
+  'Describe a scene from a series, movie or game you like, using some of the slang you learned.',
 ];
 
 /** Frases motivacionais da área de idiomas (o painel desta área mostra só estas). */
