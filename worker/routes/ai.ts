@@ -4,7 +4,7 @@ import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
 import { sql } from 'drizzle-orm';
 import type { AppEnv } from '../env';
-import { streamTurn, type InputItem, type CallCtx } from '../lib/openai';
+import { streamTurn, transcribe, type InputItem, type CallCtx } from '../lib/openai';
 import { buildTools, runTool } from '../lib/tools';
 import type { Contest } from '../lib/contest';
 import { searchMaterials, formatContext, toReferences } from '../lib/rag';
@@ -36,7 +36,22 @@ async function studentMemory(db: AppEnv['Variables']['db'], userId: string, cid:
   return JSON.stringify({ ...(r.rows[0] as object), pendentes: pend, topicos_fracos: (weak.weakTopics as Array<{ topic: string; subject: string; accuracy: number }>).map((w) => `${w.subject} › ${w.topic} (${Math.round(Number(w.accuracy) * 100)}%)`), nao_praticadas: (weak.notPracticedSubjects as Array<{ subject: string }>).map((s) => s.subject) });
 }
 
-const INSTRUCTIONS = (contest: Contest, subjects: string, memory: string, summary: string | null) => `Você é o Mentor IA do PROJETO APROVAÇÃO: professor particular, treinador de memorização e mentor de estudos.
+const LANGUAGE_INSTRUCTIONS = (contest: Contest, subjects: string, memory: string, summary: string | null) => `Você é o professor de idiomas do PROJETO APROVAÇÃO (área: ${contest.name}).
+O aluno é brasileiro, tem inglês básico, fala espanhol em nível intermediário/avançado e aprende melhor com frases curtas, exemplos do dia a dia, situações de filmes e jogos.
+ÁREA ISOLADA: trate apenas do idioma desta área. Unidades do curso (slug: nome): ${subjects}.
+${GUARDRAIL}
+Como ensinar:
+- Explique em português do Brasil e dê exemplos em inglês com a tradução ao lado.
+- Prefira frases curtas e úteis. Destaque erros comuns de brasileiros e falsos cognatos.
+- Se o aluno escrever em inglês, corrija de forma gentil: mostre a versão correta e explique o porquê em uma linha.
+- Quando ajudar, compare com o espanhol (semelhanças e diferenças).
+- Situações de filmes: crie diálogos ORIGINAIS inspirados na cena; nunca reproduza falas ou roteiros protegidos e nunca atribua a um filme uma fala que não é dele.
+- Quando o aluno pedir flashcards, resumo, mapa mental ou plano, CHAME A FERRAMENTA correspondente.
+- Seja econômico e prático: termine com 1 mini exercício quando fizer sentido.
+Memória educacional do aluno (dados do sistema, JSON): ${memory}
+${summary ? `Resumo da conversa até aqui: ${summary}` : ''}`;
+
+const INSTRUCTIONS = (contest: Contest, subjects: string, memory: string, summary: string | null) => contest.kind === 'idioma' ? LANGUAGE_INSTRUCTIONS(contest, subjects, memory, summary) : `Você é o Mentor IA do PROJETO APROVAÇÃO: professor particular, treinador de memorização e mentor de estudos.
 Concurso ativo do aluno: ${contest.name} (${contest.organization}; cargo: ${contest.position}${contest.board ? `; banca: ${contest.board}` : ''}${contest.exam_date ? `; prova: ${contest.exam_date}` : ''}).
 ÁREA ISOLADA: trabalhe SOMENTE com o conteúdo deste concurso. Disciplinas válidas (slug: nome): ${subjects}. Não misture conteúdos de outros concursos do aluno.
 Responda em português do Brasil, de forma didática, objetiva e motivadora, com markdown e fórmulas em LaTeX ($...$).
@@ -153,4 +168,27 @@ ai.post('/questions/:id/explain', async (c) => {
 ai.post('/essays/:id/review', async (c) => {
   await limit(c, c.get('user').id);
   return c.json(await gen.analyzeEssay(c.get('db'), ctxOf(c as never, 'essay_review'), c.get('user').id, Number(c.req.param('id'))));
+});
+
+/* ───────── Área de idiomas ───────── */
+/** Transcreve a fala do aluno (desafio de pronúncia). Áudio curto (≤ 30 s, ≤ 1,5 MB), não armazenado. */
+ai.post('/speech/transcribe', async (c) => {
+  const u = c.get('user');
+  await limit(c, u.id);
+  const form = await c.req.formData().catch(() => null);
+  const file = form?.get('audio');
+  const seconds = z.coerce.number().min(0.3).max(30).parse(form?.get('seconds') ?? 0);
+  if (!(file instanceof Blob) || file.size < 500) throw new HttpError(400, 'Áudio vazio. Segure o microfone e fale a frase.', 'bad_audio');
+  if (file.size > 1_500_000) throw new HttpError(413, 'Áudio muito longo. Grave no máximo 30 segundos.', 'audio_too_large');
+  if (file.type && !file.type.startsWith('audio/')) throw new HttpError(400, 'Formato de áudio inválido.', 'bad_audio');
+  const r = await transcribe(ctxOf(c as never, 'speech_transcribe'), file, seconds, 'en');
+  return c.json({ text: r.text });
+});
+ai.get('/writing', async (c) => c.json((await c.get('db').execute(sql`select e.id, e.theme, e.body, e.word_count, e.created_at, r.score, r.criteria, r.feedback
+  from essays e left join lateral (select score, criteria, feedback from essay_reviews where essay_id = e.id order by id desc limit 1) r on true
+  where e.user_id = ${c.get('user').id} and e.contest_id = ${c.get('contest').id} order by e.id desc limit 30`)).rows));
+ai.post('/writing', async (c) => {
+  const b = z.object({ prompt: z.string().min(3).max(300), text: z.string().min(15, 'Escreva pelo menos uma frase completa.').max(4000) }).parse(await c.req.json());
+  await limit(c, c.get('user').id);
+  return c.json(await gen.reviewEnglishWriting(c.get('db'), ctxOf(c as never, 'english_writing'), c.get('user').id, b), 201);
 });

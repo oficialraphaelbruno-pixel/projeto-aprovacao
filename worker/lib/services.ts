@@ -270,10 +270,21 @@ export async function readinessIndex(db: Db, userId: string, cid: number) {
       coalesce(sum(w * (case when att = 0 then 0 else cor::float / att end) * least(1, att / 30.0)) / nullif(sum(w), 0), 0) accuracy,
       coalesce(sum(w * least(1, att / 50.0)) / nullif(sum(w), 0), 0) coverage,
       (select coalesce(avg(case when (good + easy + hard) + again = 0 then null else (good + easy + hard)::float / (good + easy + hard + again) end), 0) from memory_performance where user_id = ${userId} and day > current_date - 30) retention,
-      (select count(*) from study_statistics where user_id = ${userId} and day > current_date - 14 and (minutes > 0 or questions > 0 or flashcards > 0)) / 14.0 consistency
+      (select count(*) from study_statistics where user_id = ${userId} and day > current_date - 14 and (minutes > 0 or questions > 0 or flashcards > 0)) / 14.0 consistency,
+      (select count(*) from topics t join subjects s2 on s2.id = t.subject_id where s2.contest_id = ${cid} and t.lesson is not null) lesson_total,
+      (select coalesce(sum(case up.status when 'reviewed' then 1 when 'mastered' then 1 when 'studying' then 0.5 else 0 end), 0) from topics t join subjects s2 on s2.id = t.subject_id
+         join user_progress up on up.topic_id = t.id and up.user_id = ${userId} where s2.contest_id = ${cid} and t.lesson is not null) lesson_done,
+      (select coalesce(sum(correct)::float / nullif(sum(correct + wrong), 0), 0) from game_sessions where user_id = ${userId} and contest_id = ${cid} and finished_at > now() - interval '30 days') game_accuracy
     from s`);
-  const x = r.rows[0] as { accuracy: number; coverage: number; retention: number; consistency: number };
+  const x = r.rows[0] as { accuracy: number; coverage: number; retention: number; consistency: number; lesson_total: number; lesson_done: number; game_accuracy: number };
   const parts = { accuracy: Number(x.accuracy), coverage: Number(x.coverage), retention: Number(x.retention), consistency: Math.min(1, Number(x.consistency)) };
+  if (Number(x.lesson_total) > 0) {
+    // Área de idiomas (sem edital): progresso no curso + acerto nos exercícios + retenção + constância
+    const lessons = Number(x.lesson_done) / Number(x.lesson_total);
+    const lp = { lessons, accuracy: Number(x.game_accuracy), retention: parts.retention, consistency: parts.consistency };
+    const index = Math.round((lp.lessons * 0.4 + lp.accuracy * 0.3 + lp.retention * 0.15 + lp.consistency * 0.15) * 100);
+    return { index, parts: lp, formula: '40% lições concluídas + 30% acerto nos exercícios (30 dias) + 15% retenção (FSRS) + 15% constância (14 dias)' };
+  }
   const index = Math.round((parts.accuracy * 0.45 + parts.coverage * 0.2 + parts.retention * 0.15 + parts.consistency * 0.2) * 100);
   return { index, parts, formula: '45% acerto ponderado pelo edital (com fator de confiança) + 20% cobertura + 15% retenção (FSRS) + 20% constância (14 dias)' };
 }

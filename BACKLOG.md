@@ -18,7 +18,8 @@
 - Resumo de conversa por IA econômica a cada N mensagens (hoje: resumo algorítmico).
 - Testes de UI automatizados no CI (Playwright) e testes no workerd (`@cloudflare/vitest-pool-workers`).
 
-## Futuro: área de Idiomas (pedido do usuário, 12/12/2026)
+## Área de Idiomas (pedido do usuário, 12/12/2026) — base do INGLÊS entregue em 13/12/2026
+Próximos passos: mais lições B1, diálogos originais “estilo cena de filme”, espanhol (manutenção) e alemão A1 (números, cumprimentos).
 Objetivo: inglês (nível básico → foco em escrita, leitura e fala), alemão básico (números, palavras, frases), espanhol de manutenção (já médio/avançado).
 Aprender por jogos, frases curtas e situações do dia a dia, em vez de videoaulas longas.
 - **Estrutura**: reaproveitar o multiconcurso como uma área à parte, com `kind = 'idioma'` (abas Inglês / Alemão / Espanhol). Nada se mistura com as matérias dos concursos.

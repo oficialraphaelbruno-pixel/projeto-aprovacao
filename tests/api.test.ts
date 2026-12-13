@@ -189,6 +189,49 @@ run('API (integração com Neon dev)', () => {
       expect(sessions.json.some((s) => s.kind === 'guided' && s.plan.createdBy === 'ai')).toBe(true);
     } finally { globalThis.fetch = realFetch; }
   });
+  it('área de inglês: lições, jogos e frases próprios, sem misturar com os concursos', async () => {
+    const EN = 'ingles';
+    const subj = await call<Array<{ slug: string; topics: Array<{ lesson: { examples: unknown[] } | null }> }>>('GET', '/subjects', undefined, token, EN);
+    expect(subj.json.length).toBe(6); expect(subj.json.every((x) => x.slug.startsWith('en-'))).toBe(true);
+    expect(subj.json.flatMap((x) => x.topics).every((t) => t.lesson && t.lesson.examples.length >= 3)).toBe(true);
+    const games = (await call<Array<{ slug: string }>>('GET', '/games', undefined, token, EN)).json.map((g) => g.slug);
+    expect(games).toEqual(expect.arrayContaining(['fale-a-frase', 'monte-a-frase', 'ouca-e-escreva', 'numeros-em-ingles', 'memoria-bancaria']));
+    expect(games).not.toContain('desafio-do-mercado'); expect(games).not.toContain('duelo-de-formulas');
+    const bbGames = (await call<Array<{ slug: string }>>('GET', '/games')).json.map((g) => g.slug);
+    expect(bbGames).not.toContain('fale-a-frase'); expect(bbGames).toContain('desafio-do-mercado');
+    const ph = await call<{ kind: string; items: Array<{ answer: string; prompt: string }> }>('GET', '/games/fale-a-frase/content?n=5', undefined, token, EN);
+    expect(ph.json.kind).toBe('phrases'); expect(ph.json.items.length).toBe(5);
+    expect((await call('GET', '/games/fale-a-frase/content', undefined, token)).status).toBe(404);
+    const q = await call<{ theme: string }>('GET', '/quotes/today', undefined, token, EN); expect(q.json.theme).toBe('idiomas');
+    const w = await call<{ theme: string }>('GET', '/quotes/why', undefined, token, EN); expect(w.json.theme).toBe('idiomas');
+    const vocab = await call<Array<{ term: string }>>('GET', '/glossary', undefined, token, EN); expect(vocab.json.some((g) => g.term === 'deadline')).toBe(true);
+    expect((await call<Array<{ term: string }>>('GET', '/glossary')).json.some((g) => g.term === 'deadline')).toBe(false);
+    const dash = await call<{ readiness: { formula: string }; recommendations: Array<{ link: string }> }>('GET', '/dashboard', undefined, token, EN);
+    expect(dash.json.readiness.formula).toContain('lições'); expect(dash.json.recommendations.some((r) => r.link === '/arena/fale-a-frase')).toBe(true);
+  });
+  it('inglês: transcrição da fala e correção da escrita (OpenAI simulada)', async () => {
+    const realFetch = globalThis.fetch; const urls: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.startsWith('https://api.openai.com/')) return realFetch(input, init);
+      urls.push(url);
+      if (url.endsWith('/audio/transcriptions')) return Response.json({ text: 'I study English every day.' });
+      const out = { corrected: 'She doesn\'t like coffee.', score: 7, level: 'A2', errors: [{ original: "She don't like", correction: "She doesn't like", explanation: 'Com she, use doesn\'t.' }], strengths: 'Frase clara.', tip: 'Revise do/does.' };
+      return Response.json({ status: 'completed', usage: { input_tokens: 300, output_tokens: 120 }, output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(out) }] }] });
+    }) as typeof fetch;
+    try {
+      const fd = new FormData(); fd.append('audio', new Blob([new Uint8Array(4000)], { type: 'audio/webm' }), 'a.webm'); fd.append('seconds', '3');
+      const res = await app.fetch(new Request('http://localhost/api/ai/speech/transcribe', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'x-contest': 'ingles', origin: 'http://localhost' }, body: fd }), { ...env, OPENAI_API_KEY: 'sk-test' }, ctx);
+      expect(res.status).toBe(200); expect(((await res.json()) as { text: string }).text).toBe('I study English every day.');
+      const wres = await app.fetch(new Request('http://localhost/api/ai/writing', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'x-contest': 'ingles', 'content-type': 'application/json', origin: 'http://localhost' }, body: JSON.stringify({ prompt: 'Introduce yourself', text: "She don't like coffee and she study every day." }) }), { ...env, OPENAI_API_KEY: 'sk-test' }, ctx);
+      expect(wres.status).toBe(201); const wj = await wres.json() as { score: number; errors: unknown[]; level: string };
+      expect(wj.score).toBe(7); expect(wj.errors.length).toBe(1); expect(wj.level).toBe('A2');
+      const list = await call<Array<{ score: number; criteria: { kind: string } }>>('GET', '/ai/writing', undefined, token, 'ingles');
+      expect(list.json[0].criteria.kind).toBe('english');
+      expect((await call<unknown[]>('GET', '/ai/writing')).json.length).toBe(0);
+      expect(urls.some((u) => u.endsWith('/audio/transcriptions'))).toBe(true);
+    } finally { globalThis.fetch = realFetch; }
+  });
   it('concursos isolados: Bancário e Prefeitura não se misturam', async () => {
     const SL = 'prefeitura-santa-luzia';
     const list = await call<Array<{ slug: string }>>('GET', '/contests'); expect(list.json.map((x) => x.slug)).toEqual(expect.arrayContaining(['banco-do-brasil', SL]));

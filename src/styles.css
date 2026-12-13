@@ -104,6 +104,10 @@ body { @apply bg-bg text-fg font-sans antialiased; -webkit-tap-highlight-color: 
   --brand-accent: #8cc63f; --brand-accent-soft: #d6ecb0; --brand-blue: #3a52a4; --brand-blue-dark: #2b3f86; --brand-navy: #16224f; --brand-petrol: #2b3f86;
 }
 .brand-stripe { background: linear-gradient(90deg, var(--brand-blue), var(--brand-accent)); }
+:root[data-contest="ingles"] {
+  --brand-accent: #ff6f7f; --brand-accent-soft: #ffd3d8; --brand-blue: #2b4a9b; --brand-blue-dark: #1f3878; --brand-navy: #14224d; --brand-petrol: #1f3878;
+}
+:root[data-contest="ingles"] .brand-stripe { background: linear-gradient(90deg, #2b4a9b, #ffffff, #c8283c); }
 :root[data-contest="prefeitura-santa-luzia"] .brand-stripe { background: linear-gradient(90deg, #2ea3da, #80b820, #f8d800, #e06010); }
 .card-flip { perspective: 1200px; }
 .card-flip-inner { transition: transform 0.45s cubic-bezier(.2,.7,.2,1); transform-style: preserve-3d; }

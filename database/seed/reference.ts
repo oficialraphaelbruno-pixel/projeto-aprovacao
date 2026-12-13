@@ -55,6 +55,11 @@ export const GAMES = [
   { slug: 'simulador-de-agencia', name: 'Simulador de Agência Bancária', mechanic: 'scenario', description: 'Atenda clientes e indique o produto adequado a cada perfil.' },
   { slug: 'desafio-do-mercado', name: 'Desafio do Mercado Financeiro', mechanic: 'calc', description: 'Resolva cálculos rápidos de juros, taxas e descontos.' },
   { slug: 'escada-da-aprovacao', name: 'Escada da Aprovação', mechanic: 'ladder', description: 'Suba degraus com perguntas cada vez mais difíceis; um erro te faz descer.' },
+  // Área de idiomas
+  { slug: 'fale-a-frase', name: 'Fale a Frase', mechanic: 'speech', description: 'Ouça, aperte o microfone e fale a frase. A nota é calculada palavra por palavra.' },
+  { slug: 'monte-a-frase', name: 'Monte a Frase', mechanic: 'order', description: 'Coloque as palavras na ordem certa para formar a frase em inglês.' },
+  { slug: 'ouca-e-escreva', name: 'Ouça e Escreva', mechanic: 'dictation', description: 'Ditado: ouça a frase e escreva exatamente o que ouviu.' },
+  { slug: 'numeros-em-ingles', name: 'Números em Inglês', mechanic: 'numbers', description: 'Números por extenso, preços e idades — gerados na hora, sem fim.' },
 ];
 
 export const ERROR_CATEGORIES = [

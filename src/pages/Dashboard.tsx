@@ -15,7 +15,7 @@ interface Dash {
   level: { xp_total: number; level: number; streak_days: number; best_streak: number; nextLevelXp: number; currentLevelXp: number };
   today: { minutes: number; questions: number; correct: number; flashcards: number; xp: number; games?: number; game_questions?: number } | null;
   last14: Array<{ day: string; minutes: number; questions: number; correct: number }>;
-  subjects: Array<{ slug: string; name: string; color: string; exam_questions: number; attempts: number; correct: number }>;
+  subjects: Array<{ slug: string; name: string; color: string; exam_questions: number; attempts: number; correct: number; topic_count?: number; topics_done?: number }>;
   missions: Array<{ id: number; period: string; title: string; target: number; progress: number; xp_reward: number; completed_at: string | null }>;
   profile: { display_name: string | null; exam_date: string | null; daily_minutes: number } | null;
   goals: Array<{ id: number; kind: string; title: string }>;
@@ -41,7 +41,8 @@ export default function Dashboard() {
   if (q.error) return <ErrorState error={q.error} retry={() => q.refetch()} />;
   const d = q.data;
   const name = d?.profile?.display_name ?? me.data?.user.name?.split(' ')[0] ?? '';
-  const days = daysUntil(contest?.examDate ?? d?.profile?.exam_date);
+  const lang = contest?.kind === 'idioma';
+  const days = lang ? null : daysUntil(contest?.examDate ?? d?.profile?.exam_date);
   const lvl = d?.level;
   const lvlPct = lvl ? ((lvl.xp_total - lvl.currentLevelXp) / Math.max(1, lvl.nextLevelXp - lvl.currentLevelXp)) * 100 : 0;
   const due = d ? Number(d.pending.flashcards_due) + Number(d.pending.items_due) : 0;
@@ -54,7 +55,7 @@ export default function Dashboard() {
       <div className="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
         <div>
           <p className="text-sm font-medium text-bb-yellow">{hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'}{name ? `, ${name}` : ''} 👋</p>
-          <h1 className="mt-1 flex items-center gap-3 text-2xl font-extrabold tracking-tight sm:text-3xl">{contest?.kind === 'prefeitura' && contest.logo ? <img src={contest.logo} alt={contest.organization} className="h-12 w-auto rounded-xl bg-white px-2 py-1" /> : <BBMark className="size-10" />}<span>{String(contest?.theme.headline ?? 'Rumo à aprovação')}</span></h1>
+          <h1 className="mt-1 flex items-center gap-3 text-2xl font-extrabold tracking-tight sm:text-3xl">{lang && contest?.icon ? <img src={contest.icon} alt="" className="size-12 rounded-xl" /> : contest?.kind === 'prefeitura' && contest.logo ? <img src={contest.logo} alt={contest.organization} className="h-12 w-auto rounded-xl bg-white px-2 py-1" /> : <BBMark className="size-10" />}<span>{String(contest?.theme.headline ?? 'Rumo à aprovação')}</span></h1>
           {quote.data && <figure className="mt-4 max-w-2xl">
             <blockquote className="text-base leading-relaxed text-white/90 sm:text-lg">“{quote.data.text}”</blockquote>
             <figcaption className="mt-2 flex items-center gap-3 text-xs text-white/60">
@@ -63,17 +64,17 @@ export default function Dashboard() {
             </figcaption>
           </figure>}
           <div className="mt-5 flex flex-wrap gap-2">
-            <Button asChild variant="accent"><Link to="/planejamento"><Sparkles />Sessão de estudo de hoje</Link></Button>
-            <Button asChild variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10"><Link to="/por-que-eu-quero-passar"><Heart />Por que eu quero passar?</Link></Button>
+            <Button asChild variant="accent"><Link to={lang ? '/trilhas' : '/planejamento'}><Sparkles />{lang ? 'Continuar o curso' : 'Sessão de estudo de hoje'}</Link></Button>
+            <Button asChild variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10"><Link to="/por-que-eu-quero-passar"><Heart />{lang ? 'Por que aprender?' : 'Por que eu quero passar?'}</Link></Button>
           </div>
         </div>
         <div className="flex items-center gap-5">
           <Ring value={d?.readiness.index ?? 0} size={136} stroke={11} track="rgb(255 255 255 / 0.15)" color="#fcfc30">
-            <span className="text-3xl font-extrabold">{d?.readiness.index ?? '—'}</span><span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Preparação</span>
+            <span className="text-3xl font-extrabold">{d?.readiness.index ?? '—'}</span><span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">{lang ? 'Progresso' : 'Preparação'}</span>
           </Ring>
           <div className="space-y-2 text-sm">
             {days != null && <div><p className="text-3xl font-extrabold tabular-nums">{days > 0 ? days : 0}</p><p className="text-xs text-white/60">dias até a prova</p></div>}
-            {days == null && <Link to="/configuracoes" className="text-xs text-bb-yellow underline">Definir data da prova</Link>}
+            {days == null && !lang && <Link to="/configuracoes" className="text-xs text-bb-yellow underline">Definir data da prova</Link>}
             <p className="flex items-center gap-1 font-semibold text-orange-300"><Flame className="size-4" />{lvl?.streak_days ?? 0} dia(s) seguidos</p>
           </div>
         </div>
@@ -84,7 +85,7 @@ export default function Dashboard() {
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {d ? <>
         <Stat label="Hoje" value={`${d.today?.minutes ?? 0} min`} hint={`Meta: ${d.profile?.daily_minutes ?? 120} min${d.today?.games ? ` · ${d.today.games} partida(s) na Arena` : ''}`} icon={Clock} />
-        <Stat label="Questões hoje" value={num(d.today?.questions ?? 0)} hint={`Acerto ${pct(todayAcc)}${d.today?.game_questions ? ` · ${d.today.game_questions} na Arena` : ''}`} icon={Target} tone="success" />
+        <Stat label={lang ? 'Exercícios hoje' : 'Questões hoje'} value={num(d.today?.questions ?? 0)} hint={`Acerto ${pct(todayAcc)}${d.today?.game_questions && !lang ? ` · ${d.today.game_questions} na Arena` : ''}`} icon={Target} tone="success" />
         <Stat label="Revisões pendentes" value={num(due)} hint={`${d.pending.flashcards_new} cartões novos`} icon={Brain} tone={due > 0 ? 'danger' : 'default'} />
         <Stat label={`Nível ${lvl?.level ?? 1}`} value={`${num(lvl?.xp_total ?? 0)} XP`} hint={<Progress value={lvlPct} className="mt-1.5 h-1.5" barClassName="from-amber-400 to-yellow-600" />} icon={Trophy} tone="gold" />
       </> : Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)}
@@ -116,11 +117,16 @@ export default function Dashboard() {
         </div>)}</CardContent>
       </Card>
       <Card className="lg:col-span-2">
+        {lang ? <><CardHeader className="flex-row items-center justify-between"><div><CardTitle>Unidades do curso</CardTitle><CardDescription>Lições concluídas por unidade</CardDescription></div><Button asChild size="sm" variant="ghost"><Link to="/trilhas">Ver curso</Link></Button></CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2">{d?.subjects.map((s) => { const tot = s.topic_count ?? 0; const dn = s.topics_done ?? 0; return <Link to={`/trilhas/${s.slug}`} key={s.slug} className="rounded-xl border border-border p-3 transition hover:border-primary">
+          <div className="flex items-center justify-between gap-2"><p className="truncate text-sm font-semibold">{s.name}</p><Badge variant="muted">{dn}/{tot}</Badge></div>
+          <Progress value={(dn / Math.max(1, tot)) * 100} className="mt-2" color={s.color} /><p className="mt-1 text-xs text-muted">{dn === tot && tot ? 'Unidade concluída' : dn ? `${dn} de ${tot} lições` : 'Ainda não iniciada'}</p>
+        </Link>; })}</CardContent></> : <>
         <CardHeader className="flex-row items-center justify-between"><div><CardTitle>Disciplinas do edital</CardTitle><CardDescription>Taxa de acerto × peso no edital (questões)</CardDescription></div><Button asChild size="sm" variant="ghost"><Link to="/desempenho">Detalhes</Link></Button></CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">{d?.subjects.map((s) => { const acc = s.attempts ? s.correct / s.attempts : null; return <Link to={`/trilhas/${s.slug}`} key={s.slug} className="rounded-xl border border-border p-3 transition hover:border-primary">
           <div className="flex items-center justify-between gap-2"><p className="truncate text-sm font-semibold">{s.name}</p><Badge variant="muted">{s.exam_questions}q</Badge></div>
           <Progress value={(acc ?? 0) * 100} className="mt-2" color={s.color} /><p className="mt-1 text-xs text-muted">{s.attempts ? `${pct(acc)} de acerto · ${s.attempts} resolvidas` : 'Ainda não praticada'}</p>
-        </Link>; })}</CardContent>
+        </Link>; })}</CardContent></>}
       </Card>
     </div>
 

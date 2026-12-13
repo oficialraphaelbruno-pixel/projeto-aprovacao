@@ -10,6 +10,7 @@ import { GLOSSARY } from '../database/seed/glossary';
 import { FORMULAS, ACHIEVEMENTS, GAMES, ERROR_CATEGORIES, INSTITUTIONS, EXAMS, AI_MODELS } from '../database/seed/reference';
 import { WHO_DOES_WHAT, WHO_OPTIONS, TRUE_FALSE, AGENCY_SCENARIOS } from '../database/seed/games-content';
 import { SL_CONTEST, SL_SUBJECTS, SL_GLOSSARY, SL_WHO, SL_WHO_OPTIONS, SL_TRUE_FALSE } from '../database/seed/santa-luzia';
+import { EN_CONTEST, EN_UNITS, EN_VOCAB, EN_PHRASES, EN_GAPS, EN_TRUE_FALSE, EN_TRANSLATE, EN_QUOTES } from '../database/seed/ingles';
 import { sql } from 'drizzle-orm';
 
 const db = getScriptDb();
@@ -86,6 +87,7 @@ async function main() {
     await db.execute(sql`update ${sql.identifier(t)} set contest_id = ${bbContest.id} where contest_id is null`);
   }
   await seedSantaLuzia();
+  await seedEnglish();
 
   const counts = await db.execute(sql`select (select count(*) from subjects) subjects, (select count(*) from topics) topics, (select count(*) from motivational_quotes) quotes, (select count(*) from financial_glossary) glossary, (select count(*) from financial_formulas) formulas, (select count(*) from game_questions) game_questions, (select count(*) from games) games`);
   console.log('Seed concluído:', counts.rows[0]);
@@ -137,6 +139,44 @@ async function seedSantaLuzia() {
   const slFormulas = FORMULAS.filter((f) => mfSlugs.includes(f.slug));
   slFormulas.forEach((f, i) => gq.push({ gameSlug: 'duelo-de-formulas', prompt: `Qual é a fórmula de: ${f.name}?`, answer: f.latex, options: shuffle([f.latex, ...pickDistractors(slFormulas.map((x) => x.latex), f.latex, 3, i + 5)], i), explanation: f.description, subjectId: ce, contestId: cid, source: 'formula', difficulty: 2, contentHash: h(`sl:formula:${f.slug}`) }));
   await db.insert(s.gameQuestions).values(gq).onConflictDoUpdate({ target: s.gameQuestions.contentHash, set: { options: sql`excluded.options`, explanation: sql`excluded.explanation`, answer: sql`excluded.answer`, contestId: cid } });
+}
+
+/** Área de idiomas: Inglês (conteúdo original; nada se mistura com os concursos). */
+async function seedEnglish() {
+  const C = EN_CONTEST;
+  const c = (await db.execute(sql`insert into contests (slug, name, short_name, kind, organization, position, board, exam_date, theme, logo, icon, info, sort)
+    values (${C.slug}, ${C.name}, ${C.shortName}, ${C.kind}, ${C.organization}, ${C.position}, ${C.board}, ${C.examDate}::date, ${JSON.stringify(C.theme)}::jsonb, ${C.logo}, ${C.icon}, ${JSON.stringify(C.info)}::jsonb, ${C.sort})
+    on conflict (slug) do update set name = excluded.name, short_name = excluded.short_name, theme = excluded.theme, info = excluded.info, logo = excluded.logo, icon = excluded.icon, sort = excluded.sort returning id`)).rows[0] as { id: number };
+  const cid = c.id;
+  for (const [i, u] of EN_UNITS.entries()) {
+    const [row] = await db.insert(s.subjects).values({ slug: u.slug, name: u.name, block: u.block, color: u.color, icon: u.icon, examQuestions: null, weight: 1, sort: i, contestId: cid })
+      .onConflictDoUpdate({ target: s.subjects.slug, set: { name: u.name, block: u.block, color: u.color, icon: u.icon, sort: i, contestId: cid } }).returning({ id: s.subjects.id });
+    await db.insert(s.topics).values(u.lessons.map((l, j) => ({ subjectId: row.id, slug: slugify(l.name), name: l.name, sort: j, lesson: l.lesson })))
+      .onConflictDoUpdate({ target: [s.topics.subjectId, s.topics.slug], set: { name: sql`excluded.name`, sort: sql`excluded.sort`, lesson: sql`excluded.lesson` } });
+  }
+  const subjRows = await db.select({ id: s.subjects.id, slug: s.subjects.slug }).from(s.subjects);
+  const sid = (slug: string) => subjRows.find((r) => r.slug === slug)!.id;
+  // Vocabulário (usa a tabela de glossário, escopada pelo concurso). Não sobrescreve termos de outras áreas.
+  await db.insert(s.financialGlossary).values(EN_VOCAB.map((v) => ({ term: v.term, acronym: null, definition: v.pt, category: v.category, example: v.example, subjectId: sid(v.unit), contestId: cid, source: 'Projeto Aprovação' })))
+    .onConflictDoNothing();
+  await db.execute(sql`update financial_glossary g set definition = v.pt, category = v.category, example = v.example
+    from jsonb_to_recordset(${JSON.stringify(EN_VOCAB)}::jsonb) as v(term text, pt text, category text, example text) where g.term = v.term and g.contest_id = ${cid}`);
+  await db.insert(s.motivationalQuotes).values(EN_QUOTES.map((text) => ({ text, theme: 'idiomas' }))).onConflictDoNothing();
+  // Exercícios dos jogos (sem IA)
+  const gq: Array<typeof s.gameQuestions.$inferInsert> = [];
+  const byCat = (cat: string) => EN_VOCAB.filter((v) => v.category === cat);
+  EN_VOCAB.forEach((v, i) => {
+    const pool = byCat(v.category).length >= 4 ? byCat(v.category) : EN_VOCAB;
+    gq.push({ gameSlug: 'desafio-das-siglas', prompt: `O que significa **${v.term}**?\n\n_${v.example}_`, answer: v.pt, options: shuffle([v.pt, ...pickDistractors(pool.map((p) => p.pt), v.pt, 3, i + 7)], i), explanation: `${v.term} = ${v.pt}. Exemplo: ${v.example}`, subjectId: sid(v.unit), contestId: cid, source: 'glossary', difficulty: 1, contentHash: h(`en:vocab:${v.term}`) });
+    gq.push({ gameSlug: 'quem-faz-o-que', prompt: `Como se diz **“${v.pt}”** em inglês?`, answer: v.term, options: shuffle([v.term, ...pickDistractors(pool.map((p) => p.term), v.term, 3, i + 13)], i + 2), explanation: `${v.term} — ${v.example}`, subjectId: sid(v.unit), contestId: cid, source: 'glossary', difficulty: 1, contentHash: h(`en:vocab-rev:${v.term}`) });
+  });
+  EN_TRANSLATE.forEach((t, i) => gq.push({ gameSlug: 'quem-faz-o-que', prompt: `Como se diz em inglês: **“${t.pt}”**`, answer: t.en, options: shuffle([t.en, ...t.wrong], i + 3), explanation: t.explanation, subjectId: sid('en-gramatica'), contestId: cid, source: 'manual', difficulty: 2, contentHash: h(`en:translate:${t.pt}`) }));
+  EN_GAPS.forEach((g, i) => gq.push({ gameSlug: 'complete-o-conceito', prompt: `Complete: **${g.sentence}**`, answer: g.answer, options: shuffle(g.options, i + 5), explanation: g.explanation, subjectId: sid(g.unit), contestId: cid, source: 'manual', difficulty: 2, contentHash: h(`en:gap:${g.sentence}`) }));
+  EN_TRUE_FALSE.forEach((t) => gq.push({ gameSlug: t.trap ? 'caca-a-pegadinha' : 'verdadeiro-ou-falso', prompt: t.statement, answer: t.answer ? 'Verdadeiro' : 'Falso', options: ['Verdadeiro', 'Falso'], explanation: t.explanation, subjectId: sid('en-gramatica'), contestId: cid, source: 'manual', difficulty: t.trap ? 3 : 2, contentHash: h(`en:vf:${t.statement}`) }));
+  EN_TRUE_FALSE.filter((t) => t.trap).forEach((t) => gq.push({ gameSlug: 'verdadeiro-ou-falso', prompt: t.statement, answer: t.answer ? 'Verdadeiro' : 'Falso', options: ['Verdadeiro', 'Falso'], explanation: t.explanation, subjectId: sid('en-gramatica'), contestId: cid, source: 'manual', difficulty: 3, contentHash: h(`en:vf2:${t.statement}`) }));
+  // Frases: pool único usado por Fale a Frase, Monte a Frase e Ouça e Escreva
+  EN_PHRASES.forEach((p) => gq.push({ gameSlug: 'frase-en', prompt: p.pt, answer: p.en, options: null, explanation: null, subjectId: sid(p.unit), contestId: cid, source: 'manual', difficulty: p.level, contentHash: h(`en:frase:${p.en}`) }));
+  await db.insert(s.gameQuestions).values(gq).onConflictDoUpdate({ target: s.gameQuestions.contentHash, set: { prompt: sql`excluded.prompt`, options: sql`excluded.options`, explanation: sql`excluded.explanation`, answer: sql`excluded.answer`, difficulty: sql`excluded.difficulty`, contestId: cid } });
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

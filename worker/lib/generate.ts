@@ -146,3 +146,24 @@ export async function analyzeEssay(db: Db, ctx: CallCtx, userId: string, essayId
 }
 
 export type { Passage };
+
+/** Correção de escrita em inglês (área de idiomas): erros explicados em português, texto corrigido e nível estimado. */
+export async function reviewEnglishWriting(db: Db, ctx: CallCtx, userId: string, input: { prompt: string; text: string }) {
+  const words = input.text.trim().split(/\s+/).filter(Boolean).length;
+  const ins = await db.execute(sql`insert into essays (user_id, contest_id, theme, body, word_count) values (${userId}, ${ctx.contestId!}, ${input.prompt}, ${input.text}, ${words}) returning id`);
+  const essayId = Number((ins.rows[0] as { id: number }).id);
+  const err = { type: 'object', additionalProperties: false, required: ['original', 'correction', 'explanation'], properties: { original: { type: 'string' }, correction: { type: 'string' }, explanation: { type: 'string' } } };
+  const schema = { type: 'object', additionalProperties: false, required: ['corrected', 'score', 'level', 'errors', 'strengths', 'tip'], properties: {
+    corrected: { type: 'string' }, score: { type: 'number' }, level: { type: 'string', enum: ['A1', 'A2', 'B1', 'B2', 'C1'] },
+    errors: { type: 'array', items: err }, strengths: { type: 'string' }, tip: { type: 'string' } } };
+  const { data, model } = await structured<{ corrected: string; score: number; level: string; errors: Array<{ original: string; correction: string; explanation: string }>; strengths: string; tip: string }>({ ...ctx, feature: 'english_writing' }, {
+    model: 'chat', schemaName: 'correcao_ingles', schema, maxOutputTokens: 2500,
+    instructions: `Você é professor de inglês para um aluno brasileiro de nível básico/intermediário. ${GUARDRAIL}
+Corrija o texto do aluno: liste cada erro (gramática, vocabulário, ortografia, ordem das palavras) com o trecho original, a correção e uma explicação CURTA em português do Brasil.
+Não reescreva o estilo do aluno sem necessidade: “corrected” é o texto dele corrigido, natural, mantendo as ideias.
+“score” de 0 a 10 (comunicação + correção gramatical). “level” = nível CEFR estimado do texto. “strengths” = 1 a 2 frases em português sobre o que ele fez bem. “tip” = uma dica prática em português para o próximo texto.`,
+    input: `Tema proposto: ${input.prompt}\n\n<texto_do_aluno>\n${input.text.slice(0, 4000)}\n</texto_do_aluno>` });
+  const score = Math.round(Math.max(0, Math.min(10, data.score)) * 10) / 10;
+  await db.execute(sql`insert into essay_reviews (essay_id, score, criteria, feedback, model) values (${essayId}, ${score}, ${JSON.stringify({ kind: 'english', corrected: data.corrected, level: data.level, errors: data.errors, strengths: data.strengths })}::jsonb, ${data.tip}, ${model})`);
+  return { ...data, id: essayId, score };
+}

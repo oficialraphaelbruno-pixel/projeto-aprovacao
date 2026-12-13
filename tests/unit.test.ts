@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { numberToWords, makeNumberItems } from '../src/lib/english';
+import { compareWords } from '../src/lib/speech';
 import { pickModel, isReasoningModel } from '../worker/lib/openai';
 import { parseNewsRss, parseOfficialPage, decodeHtml, NEWS_CONFIG } from '../worker/lib/contest-news';
 import { review, preview, retrievability } from '../worker/lib/fsrs';
@@ -110,5 +112,21 @@ describe('modelos da OpenAI (troca automática)', () => {
   });
   it('só envia reasoning para modelos de raciocínio', () => {
     expect(isReasoningModel('gpt-5-nano')).toBe(true); expect(isReasoningModel('o4-mini')).toBe(true); expect(isReasoningModel('gpt-4.1-nano')).toBe(false);
+  });
+});
+
+describe('inglês (algorítmico)', () => {
+  it('números por extenso', () => {
+    expect(numberToWords(0)).toBe('zero'); expect(numberToWords(14)).toBe('fourteen'); expect(numberToWords(40)).toBe('forty'); expect(numberToWords(45)).toBe('forty-five');
+    expect(numberToWords(350)).toBe('three hundred and fifty'); expect(numberToWords(1500)).toBe('one thousand five hundred'); expect(numberToWords(2005)).toBe('two thousand and five');
+    const items = makeNumberItems(20);
+    expect(items.every((x) => x.options.length === 4 && x.options.includes(x.answer) && new Set(x.options).size === 4)).toBe(true);
+  });
+  it('compara a fala palavra por palavra (contrações e pontuação)', () => {
+    expect(compareWords("I'm studying right now.", 'I am studying right now').score).toBe(1);
+    const r = compareWords('She works at a bank.', 'she work at the bank');
+    expect(r.words.map((w) => w.ok)).toEqual([true, false, true, false, true]);
+    expect(r.score).toBeLessThan(0.8);
+    expect(compareWords('Let\'s take a break.', '').score).toBe(0);
   });
 });

@@ -4,6 +4,7 @@ import { Heart, Plus, Trash2, CheckCircle2, Target, Wallet, Briefcase, Sparkles,
 import { api, post, put, del } from '@/lib/api';
 import { Card, PageHeader, Button, Input, Textarea, Field, Select, EmptyState, PageLoader, Badge } from '@/components/ui';
 import { brl, fmtDate } from '@/lib/utils';
+import { useContest } from '@/hooks/useContest';
 
 interface Goal { id: number; kind: 'why' | 'financial' | 'personal' | 'career'; title: string; description: string | null; target_value: string | null; target_date: string | null; achieved_at: string | null }
 const KINDS = { why: { label: 'Meu porquê', icon: Heart, color: 'text-rose-500' }, financial: { label: 'Objetivo financeiro', icon: Wallet, color: 'text-emerald-600' }, personal: { label: 'Objetivo pessoal', icon: Sparkles, color: 'text-sky-600' }, career: { label: 'Carreira', icon: Briefcase, color: 'text-amber-600' } };
@@ -50,7 +51,7 @@ export default function WhyPass() {
   const toggle = useMutation({ mutationFn: (g: Goal) => put(`/goals/${g.id}`, { achieved: !g.achieved_at }), onSuccess: inv });
   const rm = useMutation({ mutationFn: (id: number) => del(`/goals/${id}`), onSuccess: inv });
   return <div>
-    <PageHeader icon={Heart} title="Por que eu quero passar?" description="Registre seus motivos e objetivos. Eles aparecem no seu dashboard para lembrar o que está em jogo nos dias difíceis." />
+    <PageHeader icon={Heart} title={useContest().active?.kind === 'idioma' ? 'Por que aprender inglês?' : 'Por que eu quero passar?'} description="Registre seus motivos e objetivos. Eles aparecem no seu dashboard para lembrar o que está em jogo nos dias difíceis." />
     <PainQuotes goals={q.data ?? []} />
     <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
       <Card className="h-fit p-5"><p className="mb-4 flex items-center gap-2 font-bold"><Target className="size-4" />Novo motivo ou objetivo</p>

@@ -11,41 +11,47 @@ import { cn } from '@/lib/utils';
 import { useTheme } from '@/hooks/useTheme';
 import { Logo } from './Logo';
 import { useContest } from '@/hooks/useContest';
-import { Landmark, Building2 } from 'lucide-react';
+import { Landmark, Building2, Languages } from 'lucide-react';
 import { PomodoroProvider } from '@/hooks/usePomodoro';
 import { MiniPomodoro } from '@/components/MiniPomodoro';
 import { PageLoader } from './ui';
 
 const ChatWidget = lazy(() => import('./ChatWidget'));
 
-type Item = { to: string; label: string; icon: React.ComponentType<{ className?: string }> };
+/** `hide`: tipos de área onde o item não aparece; `only`: só aparece nesses tipos; `alt`: rótulo por tipo de área. */
+type Item = { to: string; label: string; icon: React.ComponentType<{ className?: string }>; hide?: string[]; only?: string[]; alt?: Record<string, string> };
+const EXAM_ONLY = ['idioma'];
 const NAV: Array<{ group: string; items: Item[]; admin?: boolean }> = [
-  { group: 'Início', items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard }, { to: '/por-que-eu-quero-passar', label: 'Por que eu quero passar?', icon: Heart }] },
+  { group: 'Início', items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard }, { to: '/por-que-eu-quero-passar', label: 'Por que eu quero passar?', icon: Heart, alt: { idioma: 'Por que aprender?' } }] },
   { group: 'Estudar', items: [
-    { to: '/trilhas', label: 'Trilhas e conteúdo', icon: RouteIcon }, { to: '/biblioteca', label: 'Biblioteca', icon: Library }, { to: '/resumos', label: 'Resumos e mapas', icon: ScrollText },
-    { to: '/glossario', label: 'Glossário', icon: BookA }, { to: '/formulas', label: 'Fórmulas e calculadoras', icon: Sigma }, { to: '/atualidades', label: 'Atualidades', icon: Newspaper },
+    { to: '/trilhas', label: 'Trilhas e conteúdo', icon: RouteIcon, alt: { idioma: 'Curso: lições' } }, { to: '/biblioteca', label: 'Biblioteca', icon: Library }, { to: '/resumos', label: 'Resumos e mapas', icon: ScrollText },
+    { to: '/glossario', label: 'Glossário', icon: BookA, alt: { idioma: 'Vocabulário' } }, { to: '/formulas', label: 'Fórmulas e calculadoras', icon: Sigma, hide: EXAM_ONLY }, { to: '/atualidades', label: 'Atualidades', icon: Newspaper, hide: EXAM_ONLY },
   ] },
   { group: 'Praticar', items: [
-    { to: '/questoes', label: 'Banco de questões', icon: ListChecks }, { to: '/provas-anteriores', label: 'Provas anteriores', icon: FileClock }, { to: '/simulados', label: 'Simulados', icon: ClipboardList },
-    { to: '/caderno-de-erros', label: 'Caderno de erros', icon: NotebookPen }, { to: '/redacao', label: 'Redação', icon: PenLine },
+    { to: '/arena', label: 'Jogos e exercícios', icon: Gamepad2, only: ['idioma'] }, { to: '/escrita', label: 'Escrita com correção', icon: PenLine, only: ['idioma'] },
+    { to: '/questoes', label: 'Banco de questões', icon: ListChecks, hide: EXAM_ONLY }, { to: '/provas-anteriores', label: 'Provas anteriores', icon: FileClock, hide: EXAM_ONLY }, { to: '/simulados', label: 'Simulados', icon: ClipboardList, hide: EXAM_ONLY },
+    { to: '/caderno-de-erros', label: 'Caderno de erros', icon: NotebookPen, hide: EXAM_ONLY }, { to: '/redacao', label: 'Redação', icon: PenLine, hide: EXAM_ONLY },
   ] },
-  { group: 'Memorizar', items: [{ to: '/revisao', label: 'Revisão espaçada', icon: Repeat }, { to: '/flashcards', label: 'Flashcards', icon: Layers }, { to: '/arena', label: 'Arena do Conhecimento', icon: Gamepad2 }] },
-  { group: 'Organizar', items: [{ to: '/planejamento', label: 'Planejamento e ciclo', icon: CalendarRange }, { to: '/foco', label: 'Pomodoro e foco', icon: Timer }, { to: '/mentor', label: 'Mentor IA', icon: Bot }] },
-  { group: 'Evoluir', items: [{ to: '/desempenho', label: 'Desempenho', icon: BarChart3 }, { to: '/raio-x', label: 'Raio-X da banca', icon: ScanSearch }, { to: '/conquistas', label: 'Conquistas e níveis', icon: Trophy }] },
+  { group: 'Memorizar', items: [{ to: '/revisao', label: 'Revisão espaçada', icon: Repeat }, { to: '/flashcards', label: 'Flashcards', icon: Layers }, { to: '/arena', label: 'Arena do Conhecimento', icon: Gamepad2, hide: EXAM_ONLY }] },
+  { group: 'Organizar', items: [{ to: '/planejamento', label: 'Planejamento e ciclo', icon: CalendarRange, hide: EXAM_ONLY }, { to: '/foco', label: 'Pomodoro e foco', icon: Timer }, { to: '/mentor', label: 'Mentor IA', icon: Bot, alt: { idioma: 'Professor IA' } }] },
+  { group: 'Evoluir', items: [{ to: '/desempenho', label: 'Desempenho', icon: BarChart3 }, { to: '/raio-x', label: 'Raio-X da banca', icon: ScanSearch, hide: EXAM_ONLY }, { to: '/conquistas', label: 'Conquistas e níveis', icon: Trophy }] },
   { group: 'Administração', admin: true, items: [{ to: '/admin/custos', label: 'Central de Consumo e Custos', icon: Wallet }, { to: '/admin/materiais', label: 'Materiais e processamento', icon: Upload }, { to: '/admin/sistema', label: 'Sistema e segurança', icon: ShieldCheck }] },
 ];
 const MOBILE = [{ to: '/', label: 'Início', icon: LayoutDashboard }, { to: '/questoes', label: 'Questões', icon: ListChecks }, { to: '/revisao', label: 'Revisão', icon: Repeat }, { to: '/arena', label: 'Arena', icon: Gamepad2 }];
+const MOBILE_IDIOMA = [{ to: '/', label: 'Início', icon: LayoutDashboard }, { to: '/trilhas', label: 'Lições', icon: RouteIcon }, { to: '/revisao', label: 'Revisão', icon: Repeat }, { to: '/arena', label: 'Jogos', icon: Gamepad2 }];
+const visible = (it: Item, kind?: string) => (!it.only || (kind != null && it.only.includes(kind))) && !(kind && it.hide?.includes(kind));
 
 export interface Me { user: { id: string; email: string; name: string | null; role: 'student' | 'admin' }; profile: Record<string, unknown> | null }
 export function useMe() { return useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/me'), staleTime: 300_000 }); }
 
 function Sidebar({ onNavigate, isAdmin }: { onNavigate?: () => void; isAdmin: boolean }) {
+  const kind = useContest().active?.kind;
   return <nav className="flex flex-col gap-5 px-3 pb-6" aria-label="Navegação principal">
-    {NAV.filter((g) => !g.admin || isAdmin).map((g) => <div key={g.group}>
+    {NAV.filter((g) => (!g.admin || isAdmin) && g.items.some((it) => visible(it, kind))).map((g) => <div key={g.group}>
       <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-white/40">{g.group}</p>
-      <div className="flex flex-col gap-0.5">{g.items.map((it) => <NavLink key={it.to} to={it.to} end={it.to === '/'} onClick={onNavigate}
+      <div className="flex flex-col gap-0.5">{g.items.filter((it) => visible(it, kind)).map((it) => <NavLink key={it.to} to={it.to} end={it.to === '/'} onClick={onNavigate}
         className={({ isActive }) => cn('flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-white/70 transition hover:bg-white/5 hover:text-white', isActive && 'bg-gradient-to-r from-bb-yellow/25 to-bb-yellow/5 text-bb-yellow shadow-inner ring-1 ring-bb-yellow/20')}>
-        <it.icon className="size-4 shrink-0" />{it.label}</NavLink>)}</div>
+        <it.icon className="size-4 shrink-0" />{(kind && it.alt?.[kind]) ?? it.label}</NavLink>)}</div>
     </div>)}
   </nav>;
 }
@@ -56,7 +62,7 @@ function ContestTabs({ className }: { className?: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   if (contests.length < 2) return null;
   return <div role="tablist" aria-label="Concurso" className={cn('inline-flex rounded-xl border border-border bg-surface p-1', className)}>
-    {contests.map((c) => { const on = active?.slug === c.slug; const Icon = c.kind === 'bancario' ? Landmark : Building2;
+    {contests.map((c) => { const on = active?.slug === c.slug; const Icon = c.kind === 'bancario' ? Landmark : c.kind === 'idioma' ? Languages : Building2;
       return <button key={c.slug} role="tab" aria-selected={on} disabled={busy !== null} onClick={async () => { if (on) return; setBusy(c.slug); try { await choose(c.slug); nav('/'); } finally { setBusy(null); } }}
         className={cn('flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition sm:text-sm', on ? 'bg-primary text-primary-fg shadow-sm' : 'text-muted hover:text-fg')}>
         {c.icon ? <img src={c.icon} alt="" className="size-5 rounded bg-white object-contain" /> : <Icon className="size-4" />}{busy === c.slug ? 'Abrindo…' : c.shortName}</button>; })}
@@ -108,7 +114,7 @@ export function AppLayout() {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:pb-10"><Suspense fallback={<PageLoader />}><Outlet /></Suspense></main>
     </div>
     <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Navegação rápida">
-      {MOBILE.map((m) => <NavLink key={m.to} to={m.to} end={m.to === '/'} className={({ isActive }) => cn('flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-muted', isActive && 'text-primary')}><m.icon className="size-5" />{m.label}</NavLink>)}
+      {(active?.kind === 'idioma' ? MOBILE_IDIOMA : MOBILE).map((m) => <NavLink key={m.to} to={m.to} end={m.to === '/'} className={({ isActive }) => cn('flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-muted', isActive && 'text-primary')}><m.icon className="size-5" />{m.label}</NavLink>)}
       <button onClick={() => setOpen(true)} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-muted"><Menu className="size-5" />Mais</button>
     </nav>
     {!hideChat && <Suspense fallback={null}><ChatWidget /></Suspense>}

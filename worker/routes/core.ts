@@ -86,7 +86,9 @@ core.get('/dashboard', async (c) => {
             (select count(*) filter (where a.is_correct) from question_attempts a where a.user_id = ${u.id} and a.${aIn} and (a.created_at at time zone 'America/Sao_Paulo')::date = g.day::date)
               + (select ${gC} from game_sessions gs where ${gOn(sql`g.day::date`)}) correct
           from generate_series(${day}::date - 13, ${day}::date, interval '1 day') g(day)) x) last14,
-        (select coalesce(json_agg(x order by x.sort), '[]'::json) from (select s.slug, s.name, s.color, s.sort, s.exam_questions, coalesce(sp.attempts, 0) attempts, coalesce(sp.correct, 0) correct
+        (select coalesce(json_agg(x order by x.sort), '[]'::json) from (select s.slug, s.name, s.color, s.sort, s.exam_questions, coalesce(sp.attempts, 0) attempts, coalesce(sp.correct, 0) correct,
+          (select count(*) from topics t where t.subject_id = s.id)::int topic_count,
+          (select count(*) from topics t join user_progress up on up.topic_id = t.id and up.user_id = ${u.id} where t.subject_id = s.id and up.status in ('reviewed', 'mastered'))::int topics_done
           from subjects s left join subject_performance sp on sp.subject_id = s.id and sp.user_id = ${u.id} where s.contest_id = ${cid}) x) subjects,
         (select coalesce(json_agg(t order by t.period desc, t.id), '[]'::json) from (select id, period, title, metric, target, progress, xp_reward, completed_at from daily_tasks
           where user_id = ${u.id} and ((period = 'daily' and period_start = ${day}::date) or (period = 'weekly' and period_start = date_trunc('week', ${day}::date)::date))) t) missions,
@@ -95,7 +97,10 @@ core.get('/dashboard', async (c) => {
         (select row_to_json(sr) from (select sim.title, sr.score, ss.finished_at from simulation_results sr join simulation_sessions ss on ss.id = sr.session_id join simulations sim on sim.id = ss.simulation_id where ss.user_id = ${u.id} and sim.contest_id = ${cid} order by ss.finished_at desc limit 1) sr) last_simulation,
         (select count(*) from questions where status = 'active' and ${qIn}) question_bank,
         (select count(*) from questions where status = 'active' and origin = 'official' and ${qIn}) official_questions,
-        (select count(*) from study_materials where contest_id = ${cid}) materials`),
+        (select count(*) from study_materials where contest_id = ${cid}) materials,
+        (select row_to_json(x) from (select t.name, s.slug subject_slug, s.name subject from topics t join subjects s on s.id = t.subject_id
+          left join user_progress up on up.topic_id = t.id and up.user_id = ${u.id}
+          where s.contest_id = ${cid} and t.lesson is not null and coalesce(up.status, 'not_started') not in ('reviewed', 'mastered') order by s.sort, t.sort limit 1) x) next_lesson`),
     getPendingReviews(db, u.id, cid), readinessIndex(db, u.id, cid), getWeakTopics(db, u.id, cid, 3),
   ]);
   const m = main.rows[0] as Record<string, unknown> & { level: { xp_total: number; level: number } | null };
@@ -107,9 +112,16 @@ core.get('/dashboard', async (c) => {
   const wt = weak.weakTopics as Array<{ topic: string; subject: string; subject_slug: string; accuracy: number }>;
   if (wt[0]) recs.push({ title: `Reforçar ${wt[0].topic}`, reason: `Acerto de ${Math.round(Number(wt[0].accuracy) * 100)}% em ${wt[0].subject}.`, link: `/questoes?disciplina=${wt[0].subject_slug}` });
   const np = weak.notPracticedSubjects as Array<{ subject: string; subject_slug: string }>;
-  if (np[0]) recs.push({ title: `Começar ${np[0].subject}`, reason: 'Disciplina de peso no edital ainda sem questões resolvidas.', link: `/trilhas/${np[0].subject_slug}` });
-  if (Number(pending.open_errors) > 0) recs.push({ title: `Refazer ${pending.open_errors} questões do Caderno de Erros`, reason: 'Erros revisados viram acertos na prova.', link: '/caderno-de-erros' });
-  if (!m.last_simulation) recs.push({ title: 'Fazer seu primeiro minissimulado', reason: 'Diagnóstico inicial para calibrar o plano.', link: '/simulados' });
+  if (c.get('contest').kind === 'idioma') {
+    const nl = m.next_lesson as { name: string; subject: string; subject_slug: string } | null;
+    if (nl) recs.push({ title: `Lição: ${nl.name}`, reason: `Próxima lição de ${nl.subject}. Leia, ouça os exemplos e marque como revisada.`, link: `/trilhas/${nl.subject_slug}` });
+    recs.push({ title: 'Treinar a fala: Fale a Frase', reason: 'Falar em voz alta fixa vocabulário e pronúncia.', link: '/arena/fale-a-frase' });
+    recs.push({ title: 'Escrever um texto curto', reason: 'A IA corrige e explica cada erro.', link: '/escrita' });
+  } else {
+    if (np[0]) recs.push({ title: `Começar ${np[0].subject}`, reason: 'Disciplina de peso no edital ainda sem questões resolvidas.', link: `/trilhas/${np[0].subject_slug}` });
+    if (Number(pending.open_errors) > 0) recs.push({ title: `Refazer ${pending.open_errors} questões do Caderno de Erros`, reason: 'Erros revisados viram acertos na prova.', link: '/caderno-de-erros' });
+    if (!m.last_simulation) recs.push({ title: 'Fazer seu primeiro minissimulado', reason: 'Diagnóstico inicial para calibrar o plano.', link: '/simulados' });
+  }
   return c.json({ ...m, level: { ...level, nextLevelXp: xpForLevel(lvl + 1), currentLevelXp: xpForLevel(lvl) }, pending, readiness, recommendations: recs.slice(0, 4) });
 });
 
@@ -117,7 +129,10 @@ core.get('/dashboard', async (c) => {
 core.get('/quotes/today', async (c) => {
   const db = c.get('db');
   const offset = Number(c.req.query('offset') ?? 0) || 0;
-  const all = (await db.execute(sql`select id, text, theme from motivational_quotes where active and theme not in (${WHY_THEME}, ${WHY_SERVIDOR_THEME}) ${c.get('contest').kind === 'bancario' ? sql`` : sql`and theme <> 'carreira bancária'`} order by id`)).rows as Array<{ id: number; text: string; theme: string }>;
+  const kind = c.get('contest').kind;
+  const filter = kind === 'idioma' ? sql`and theme = 'idiomas'`
+    : sql`and theme not in (${WHY_THEME}, ${WHY_SERVIDOR_THEME}, 'idiomas') ${kind === 'bancario' ? sql`` : sql`and theme <> 'carreira bancária'`}`;
+  const all = (await db.execute(sql`select id, text, theme from motivational_quotes where active ${filter} order by id`)).rows as Array<{ id: number; text: string; theme: string }>;
   if (!all.length) return c.json(null);
   const dayNumber = Math.floor(new Date(`${todayBR()}T00:00:00Z`).getTime() / 86_400_000);
   const idx = (((dayNumber + offset) % all.length) + all.length) % all.length;
@@ -127,8 +142,10 @@ core.get('/quotes/today', async (c) => {
 /** Frases de impacto da aba “Por que eu quero passar?” (rotação determinística; ?offset alterna). */
 core.get('/quotes/why', async (c) => {
   const offset = Number(c.req.query('offset') ?? 0) || 0;
-  const servidor = c.get('contest').kind !== 'bancario';
-  const all = (await c.get('db').execute(sql`select id, text, theme from motivational_quotes where active and (theme = ${WHY_THEME} ${servidor ? sql`or theme = ${WHY_SERVIDOR_THEME}` : sql``}) order by id`)).rows as Array<{ id: number; text: string; theme: string }>;
+  const servidor = c.get('contest').kind === 'prefeitura';
+  const kind = c.get('contest').kind;
+  const themes = kind === 'idioma' ? sql`theme = 'idiomas'` : sql`(theme = ${WHY_THEME} ${servidor ? sql`or theme = ${WHY_SERVIDOR_THEME}` : sql``})`;
+  const all = (await c.get('db').execute(sql`select id, text, theme from motivational_quotes where active and ${themes} order by id`)).rows as Array<{ id: number; text: string; theme: string }>;
   if (!all.length) return c.json(null);
   const dayNumber = Math.floor(new Date(`${todayBR()}T00:00:00Z`).getTime() / 86_400_000);
   const idx = ((((dayNumber * 7) + offset) % all.length) + all.length) % all.length;
@@ -157,7 +174,7 @@ core.delete('/goals/:id', async (c) => { await c.get('db').execute(sql`delete fr
 core.get('/subjects', async (c) => {
   const u = c.get('user');
   const r = await c.get('db').execute(sql`select s.*, coalesce((select json_agg(json_build_object('id', t.id, 'name', t.name, 'slug', t.slug, 'incidence', t.incidence,
-      'status', coalesce(up.status, 'not_started'), 'attempts', coalesce(tp.attempts, 0), 'correct', coalesce(tp.correct, 0)) order by t.sort)
+      'status', coalesce(up.status, 'not_started'), 'attempts', coalesce(tp.attempts, 0), 'correct', coalesce(tp.correct, 0), 'lesson', t.lesson) order by t.sort)
     from topics t left join user_progress up on up.topic_id = t.id and up.user_id = ${u.id} left join topic_performance tp on tp.topic_id = t.id and tp.user_id = ${u.id}
     where t.subject_id = s.id), '[]'::json) topics,
     (select count(*) from questions q where q.subject_id = s.id and q.status = 'active') question_count,

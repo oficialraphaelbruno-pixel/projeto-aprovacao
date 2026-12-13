@@ -13,15 +13,18 @@ import { cn, shuffle } from '@/lib/utils';
 import { useActivityFeedback, type ActivityResult } from '@/hooks/useActivityFeedback';
 import { useContest } from '@/hooks/useContest';
 import { gameLabel } from '@/lib/games';
+import { SpeakGame, OrderGame, DictationGame, makeNumberItems, type PhraseItem } from '@/features/language/LanguageGames';
 
 type Result = { gameQuestionId?: number | null; refType?: 'glossary' | 'formula' | 'question' | 'game'; refId?: number; correct: boolean; timeMs?: number };
 interface QuizItem { id: number; prompt: string; answer: string; options: string[] | null; explanation: string | null; difficulty: number; src?: 'game' | 'question' }
 interface PairItem { id: number; term: string; acronym: string | null; definition: string }
-const META: Record<string, { name: string; mechanic: 'quiz' | 'truefalse' | 'memory' | 'match' | 'calc' | 'ladder'; timer?: number; latex?: boolean }> = {
+const META: Record<string, { name: string; mechanic: 'quiz' | 'truefalse' | 'memory' | 'match' | 'calc' | 'ladder' | 'speech' | 'order' | 'dictation' | 'numbers'; timer?: number; latex?: boolean }> = {
   'memoria-bancaria': { name: 'Memória Bancária', mechanic: 'memory' }, 'quem-faz-o-que': { name: 'Quem faz o quê?', mechanic: 'quiz' }, 'desafio-das-siglas': { name: 'Desafio das Siglas', mechanic: 'quiz', timer: 90 },
   'duelo-de-formulas': { name: 'Duelo de Fórmulas', mechanic: 'quiz', latex: true }, 'verdadeiro-ou-falso': { name: 'Verdadeiro ou Falso', mechanic: 'truefalse', timer: 75 }, 'complete-o-conceito': { name: 'Complete o Conceito', mechanic: 'quiz' },
   'quiz-relampago': { name: 'Quiz Relâmpago', mechanic: 'quiz', timer: 60 }, 'conecte-os-conceitos': { name: 'Conecte os Conceitos', mechanic: 'match' }, 'caca-a-pegadinha': { name: 'Caça à Pegadinha', mechanic: 'truefalse' },
   'simulador-de-agencia': { name: 'Simulador de Agência Bancária', mechanic: 'quiz' }, 'desafio-do-mercado': { name: 'Desafio do Mercado Financeiro', mechanic: 'calc', timer: 120 }, 'escada-da-aprovacao': { name: 'Escada da Aprovação', mechanic: 'ladder' },
+  'fale-a-frase': { name: 'Fale a Frase', mechanic: 'speech' }, 'monte-a-frase': { name: 'Monte a Frase', mechanic: 'order' }, 'ouca-e-escreva': { name: 'Ouça e Escreva', mechanic: 'dictation' },
+  'numeros-em-ingles': { name: 'Números em Inglês', mechanic: 'numbers' },
 };
 
 function useGameTimer(seconds: number | undefined, active: boolean, onEnd: () => void) {
@@ -185,8 +188,8 @@ export default function GamePlay() {
   const meta = META[slug] ? { ...META[slug], name: gameLabel(slug, active?.kind, { name: META[slug].name }).name } : undefined;
   const [round, setRound] = useState(0); const [summary, setSummary] = useState<{ score: number; correct: number; total: number; best?: number; xp?: number } | null>(null);
   const started = useRef(Date.now());
-  const q = useQuery({ queryKey: ['game', slug, round, active?.slug], queryFn: () => api<{ kind: string; items: Array<QuizItem & PairItem> }>(`/games/${slug}/content?n=${slug === 'quiz-relampago' ? 30 : slug === 'escada-da-aprovacao' ? 20 : 12}`), enabled: !!meta, staleTime: 0, refetchOnWindowFocus: false });
-  const calcItems = useMemo(() => Array.from({ length: 10 }, makeCalc), [round]);
+  const q = useQuery({ queryKey: ['game', slug, round, active?.slug], queryFn: () => api<{ kind: string; items: Array<QuizItem & PairItem> }>(`/games/${slug}/content?n=${slug === 'quiz-relampago' ? 30 : slug === 'escada-da-aprovacao' ? 20 : 12}`), enabled: !!meta && meta.mechanic !== 'numbers' && meta.mechanic !== 'calc', staleTime: 0, refetchOnWindowFocus: false });
+  const calcItems = useMemo(() => (slug === 'numeros-em-ingles' ? makeNumberItems(10) as QuizItem[] : Array.from({ length: 10 }, makeCalc)), [round, slug]);
   const save = useMutation({ mutationFn: (b: { score: number; correct: number; wrong: number; maxStreak: number; results: Result[] }) => post<{ best: number; xpGained: number; activity: ActivityResult }>(`/games/${slug}/sessions`, { ...b, durationSeconds: Math.max(1, Math.round((Date.now() - started.current) / 1000)) }),
     onSuccess: (r) => { feedback(r.activity, r.xpGained); setSummary((s) => s && { ...s, best: r.best, xp: r.xpGained }); } });
   const finish = (results: Result[], score: number, streak: number) => {
@@ -207,7 +210,10 @@ export default function GamePlay() {
       {summary.best != null && <p className="mt-3 text-sm">Recorde pessoal: <b>{summary.best}</b></p>}
       <p className="mt-2 text-xs text-muted">{save.isPending ? 'Salvando resultado…' : save.isSuccess ? 'Resultado salvo. Erros foram enviados para a revisão espaçada.' : save.isError ? 'Falha ao salvar o resultado.' : ''}</p>
       <div className="mt-6 flex justify-center gap-2"><Button onClick={restart}><RotateCcw />Jogar de novo</Button><Button asChild variant="outline"><Link to="/arena">Outros jogos</Link></Button></div>
-    </Card> : meta.mechanic === 'calc' ? <QuizGame key={round} items={calcItems} meta={meta} onFinish={finish} /> : q.isLoading ? <PageLoader /> : q.error ? <ErrorState error={q.error} /> :
+    </Card> : meta.mechanic === 'calc' || meta.mechanic === 'numbers' ? <QuizGame key={round} items={calcItems} meta={meta} onFinish={finish} /> : q.isLoading ? <PageLoader /> : q.error ? <ErrorState error={q.error} /> :
+      meta.mechanic === 'speech' ? <SpeakGame key={round} items={q.data!.items as unknown as PhraseItem[]} onFinish={finish} /> :
+      meta.mechanic === 'order' ? <OrderGame key={round} items={q.data!.items as unknown as PhraseItem[]} onFinish={finish} /> :
+      meta.mechanic === 'dictation' ? <DictationGame key={round} items={q.data!.items as unknown as PhraseItem[]} onFinish={finish} /> :
       meta.mechanic === 'memory' ? <MemoryGame key={round} items={q.data!.items} onFinish={finish} /> :
       meta.mechanic === 'match' ? <MatchGame key={round} items={q.data!.items} onFinish={finish} /> :
       <QuizGame key={round} items={q.data!.items} meta={meta} onFinish={finish} ladder={meta.mechanic === 'ladder'} tf={meta.mechanic === 'truefalse'} />}

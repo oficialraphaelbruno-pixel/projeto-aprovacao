@@ -23,7 +23,8 @@ const TOOL_LINKS: Record<string, (r: Record<string, unknown>) => string | null> 
   generateMindMap: () => '/resumos', generateSummary: () => '/resumos', generateQuestions: () => '/questoes?origem=ai&status=nao-resolvidas',
 };
 
-export const SL_SUGGESTIONS = ['Crie 20 flashcards sobre a Lei 14.133/2021 (licitações).', 'Tenho 30 minutos para estudar hoje.', 'Explique os princípios da Administração Pública (LIMPE).', 'Monte um plano de estudos para a prova de 14/03/2027.', 'Qual é o meu desempenho até agora?'];
+export const EN_SUGGESTIONS = ['Me explique a diferença entre do e does com exemplos', 'Crie 15 flashcards com os verbos irregulares mais usados', 'Corrija: “She don\'t like to study in the night.”', 'Crie um diálogo curto num restaurante, estilo cena de filme', 'Quais falsos cognatos mais confundem brasileiros?', 'Compare o present perfect com o espanhol'];
+const SL_SUGGESTIONS = ['Crie 20 flashcards sobre a Lei 14.133/2021 (licitações).', 'Tenho 30 minutos para estudar hoje.', 'Explique os princípios da Administração Pública (LIMPE).', 'Monte um plano de estudos para a prova de 14/03/2027.', 'Qual é o meu desempenho até agora?'];
 export const SUGGESTIONS = ['Crie 20 flashcards sobre Sistema Financeiro Nacional.', 'Tenho 30 minutos para estudar hoje.', 'Crie um simulado com as questões que mais erro.', 'Explique a diferença entre SAC e Tabela Price.', 'Qual é o meu desempenho até agora?'];
 
 export function useChat(initialConversation?: string | null) {
@@ -70,7 +71,7 @@ export function useChat(initialConversation?: string | null) {
 }
 
 export function ChatThread({ chat, compact }: { chat: ReturnType<typeof useChat>; compact?: boolean }) {
-  const { active } = useContest(); const sugg = active?.kind === 'prefeitura' ? SL_SUGGESTIONS : SUGGESTIONS;
+  const { active } = useContest(); const sugg = active?.kind === 'prefeitura' ? SL_SUGGESTIONS : active?.kind === 'idioma' ? EN_SUGGESTIONS : SUGGESTIONS;
   const [text, setText] = useState('');
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [chat.messages]);

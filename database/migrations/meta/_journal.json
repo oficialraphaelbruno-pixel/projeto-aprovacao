@@ -43,6 +43,13 @@
       "when": 1797093001423,
       "tag": "0005_ai_usage_error",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797167226099,
+      "tag": "0006_topic_lessons",
+      "breakpoints": true
     }
   ]
 }

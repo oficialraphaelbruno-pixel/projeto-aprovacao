@@ -177,6 +177,7 @@ export const topics = pgTable('topics', {
   syllabusRef: text('syllabus_ref'),
   incidence: integer('incidence').notNull().default(0), // ocorrências em provas importadas
   sort: integer('sort').notNull().default(0),
+  lesson: jsonb('lesson'), // lição curta (área de idiomas): { intro, points[], examples[{en,pt}], tip }
 }, (t) => [uniqueIndex('topics_subject_slug_uq').on(t.subjectId, t.slug)]);
 
 export const subtopics = pgTable('subtopics', {

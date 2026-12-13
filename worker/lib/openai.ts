@@ -208,3 +208,38 @@ export async function streamTurn(ctx: CallCtx, opts: { instructions: string; inp
     await settleAndLog(ctx.db, res, { userId: ctx.userId, feature: ctx.feature, model, inputTokens: inTok, cachedTokens: cached, outputTokens: outTok, usd: cost.usd, brl: cost.brl, status, requestId, errorMessage });
   }
 }
+
+/**
+ * Transcrição de fala (desafio de pronúncia). Custo estimado pela duração: ~US$ 0,003/min (gpt-4o-mini-transcribe).
+ * O áudio não é guardado. A nota é calculada depois, algoritmicamente, comparando com a frase-alvo.
+ */
+const TRANSCRIBE_MODELS = ['gpt-4o-mini-transcribe', 'whisper-1'];
+const TRANSCRIBE_USD_PER_MIN = 0.003;
+export async function transcribe(ctx: CallCtx, audio: Blob, seconds: number, language = 'en'): Promise<{ text: string; model: string }> {
+  const apiKey = key(ctx.apiKey);
+  const cfg = await getAiConfig(ctx.db);
+  const secs = Math.max(1, Math.min(60, seconds));
+  const usd = (secs / 60) * TRANSCRIBE_USD_PER_MIN;
+  const res = await reserve(ctx.db, cfg, usd * cfg.usdBrlRate * 1.2 + 0.0005);
+  let status = 'error'; let model = TRANSCRIBE_MODELS[0]; let requestId: string | null = null; let errorMessage: string | null = null;
+  try {
+    for (let i = 0; i < TRANSCRIBE_MODELS.length; i++) {
+      model = TRANSCRIBE_MODELS[i];
+      const form = new FormData();
+      form.append('file', audio, audio.type.includes('mp4') ? 'audio.mp4' : audio.type.includes('ogg') ? 'audio.ogg' : 'audio.webm');
+      form.append('model', model); form.append('language', language); form.append('response_format', 'json');
+      const r = await fetch(`${API}/audio/transcriptions`, { method: 'POST', headers: { authorization: `Bearer ${apiKey}` }, body: form });
+      requestId = r.headers.get('x-request-id');
+      if (r.ok) { const b = await r.json() as { text?: string }; status = 'ok'; return { text: (b.text ?? '').trim(), model }; }
+      const err = await readError(r);
+      console.error('openai_error', JSON.stringify({ feature: ctx.feature, model, ...err, requestId }));
+      if (isModelMissing(err) && i + 1 < TRANSCRIBE_MODELS.length) continue;
+      if (err.status === 429) throw new UpstreamHttpError('A OpenAI recusou por limite de uso ou falta de créditos (429).', err, requestId);
+      throw new UpstreamHttpError(`Falha na transcrição (${err.status}): ${err.message}`, err, requestId);
+    }
+    throw new HttpError(502, 'Nenhum modelo de transcrição disponível.', 'ai_upstream');
+  } catch (e) { errorMessage = errText(e); throw e; } finally {
+    const brl = status === 'ok' ? usd * cfg.usdBrlRate : 0;
+    await settleAndLog(ctx.db, res, { userId: ctx.userId, feature: ctx.feature, model, inputTokens: Math.round(secs), cachedTokens: 0, outputTokens: 0, usd: status === 'ok' ? usd : 0, brl, status, requestId, errorMessage });
+  }
+}

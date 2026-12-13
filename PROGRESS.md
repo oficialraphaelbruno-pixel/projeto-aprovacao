@@ -48,7 +48,7 @@ Mapas mentais 🟡 (IA) · Redação 🟡 (IA) · Glossário (79 termos) ✅ · 
 Analytics + Índice de preparação ✅ · Raio-X da banca ✅ (aguarda questões oficiais) · Central de Consumo e Custos + alertas 50/70/85/95% ✅ · Pomodoro/modo foco ✅ · PWA ✅.
 
 ## Fase 7 — Validação
-- Testes: 35 automatizados (inclui isolamento entre concursos e parsers de notícias) (unitários + integração com Neon dev + proxy de auth real + Mentor com OpenAI simulada) — todos passando.
+- Testes: 42 automatizados (isolamento entre áreas, parsers de notícias, inglês com OpenAI simulada) (unitários + integração com Neon dev + proxy de auth real + Mentor com OpenAI simulada) — todos passando.
 - Playwright: 27 rotas renderizadas sem erros de console (desktop) + 3 no iPhone 13; fluxos de jogo, revisão, Pomodoro, calculadora, chat e busca.
 - Runtime real do Cloudflare: ✅ validado após o deploy.
 - Deploy de produção: ✅ (variante com frontend embutido nesta sessão; CI usa Static Assets).
@@ -61,3 +61,11 @@ Analytics + Índice de preparação ✅ · Raio-X da banca ✅ (aguarda questõe
 - Santa Luzia: 5 disciplinas do edital com pesos e 32 tópicos de Conhecimentos Específicos, glossário de Administração Pública, jogos próprios. Sem questões/materiais até a importação das apostilas ⏳
 - “Por que eu quero passar?”: 40 frases de impacto (dor: renda incerta, CLT insegura, projetos parados) girando a cada 12 s, com pausa/navegação e lembrete dos seus porquês; 5 frases sobre estabilidade do servidor só na Prefeitura ✅
 - Novidades do concurso (Atualidades + aviso no painel): ao abrir, busca (cache de 30 min) a página oficial da COTEC e o RSS do Google Notícias; filtra por concurso, descarta homônimos e marca “Novo” ✅
+
+## Fase 9 — Área de Idiomas: Inglês (base)
+- Terceira aba “Inglês” (contest kind `idioma`), isolada dos concursos; menu adaptado (sem edital/simulados/provas) ✅
+- Curso: 6 unidades e 28 lições curtas (explicação, pontos-chave, exemplos com áudio, dica) guardadas em `topics.lesson` (migration 0006) ✅
+- Vocabulário: 125 palavras com tradução e exemplo; ~400 exercícios (tradução, “como se diz”, complete a frase, V/F, falsos cognatos) ✅
+- Jogos novos: Fale a Frase (microfone → transcrição OpenAI → nota algorítmica por palavra), Monte a Frase, Ouça e Escreva (voz do navegador, grátis), Números em Inglês (procedural) ✅
+- Escrita com correção pela IA (erros explicados em português, texto corrigido, nível CEFR) e Professor IA no chat ✅
+- Painel: progresso = 40% lições + 30% acerto nos exercícios + 15% retenção + 15% constância; recomendações próprias ✅

@@ -5,6 +5,7 @@ import { useSubjects } from '@/hooks/useSubjects';
 import { api, put } from '@/lib/api';
 import { Card, PageHeader, Badge, Button, PageLoader, Select, EmptyState } from '@/components/ui';
 import { pct } from '@/lib/utils';
+import { LessonList } from '@/components/LessonView';
 
 const STATUS = { not_started: 'Não iniciado', studying: 'Estudando', reviewed: 'Revisado', mastered: 'Dominado' } as const;
 const COLORS = { not_started: 'muted', studying: 'warning', reviewed: 'default', mastered: 'success' } as const;
@@ -18,6 +19,14 @@ export default function TrackDetail() {
   const s = q.data?.find((x) => x.slug === slug);
   if (!s) return <EmptyState title="Disciplina não encontrada" action={<Button asChild variant="outline"><Link to="/trilhas">Voltar</Link></Button>} />;
   const mats = lib.data?.filter((m) => m.subject_slug === s.slug) ?? [];
+  if (s.topics.some((t) => t.lesson)) {
+    const done = s.topics.filter((t) => t.status === 'reviewed' || t.status === 'mastered').length;
+    return <div className="mx-auto max-w-3xl">
+      <Link to="/trilhas" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-fg"><ArrowLeft className="size-4" />Curso</Link>
+      <PageHeader title={s.name} description={`${s.block} · ${done}/${s.topics.length} lições concluídas`} actions={<Button asChild variant="outline"><Link to="/mentor"><Bot />Perguntar ao Professor IA</Link></Button>} />
+      <LessonList topics={s.topics} onStatus={(id, status) => setStatus.mutate({ id, status })} />
+    </div>;
+  }
   return <div>
     <Link to="/trilhas" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-fg"><ArrowLeft className="size-4" />Trilhas</Link>
     <PageHeader title={s.name} description={`${s.block} · ${s.exam_questions} questões no edital · peso ${s.weight}`} actions={<>
