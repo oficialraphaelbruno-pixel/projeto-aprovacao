@@ -29,6 +29,7 @@ Slogan: *Estude com estratégia. Conquiste seu futuro.*
 - Conteúdo é sempre escopado por concurso (`contest_id`). O cliente envia o header `x-contest: <slug>`; o middleware `withContest` (`worker/lib/contest.ts`) valida e expõe `c.get('contest')`.
 - NUNCA misturar disciplinas/questões/materiais entre concursos. Toda nova consulta de conteúdo deve filtrar por `contest_id`.
 - Área de idiomas: contest kind `idioma` (slug `ingles`), unidades com prefixo `en-`, lições em `topics.lesson`; conteúdo em `database/seed/ingles.ts` (original — nunca copiar falas de filmes).
+- Todo idioma deve ter a unidade **Esportes e futebol** (vocabulário, placares, regras, narração) e a lição **Como ler números** (ordinais, anos, decimais, placares) — pedido do usuário.
 - Disciplinas da Prefeitura usam slugs com prefixo `sl-`. Importar apostilas: `npm run import:pdfs -- "<pasta>" --concurso prefeitura-santa-luzia`.
 
 ## Segurança

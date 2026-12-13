@@ -192,7 +192,7 @@ run('API (integração com Neon dev)', () => {
   it('área de inglês: lições, jogos e frases próprios, sem misturar com os concursos', async () => {
     const EN = 'ingles';
     const subj = await call<Array<{ slug: string; topics: Array<{ lesson: { examples: unknown[] } | null }> }>>('GET', '/subjects', undefined, token, EN);
-    expect(subj.json.length).toBe(6); expect(subj.json.every((x) => x.slug.startsWith('en-'))).toBe(true);
+    expect(subj.json.length).toBe(7); expect(subj.json.every((x) => x.slug.startsWith('en-'))).toBe(true); expect(subj.json.some((x) => x.slug === 'en-esportes')).toBe(true);
     expect(subj.json.flatMap((x) => x.topics).every((t) => t.lesson && t.lesson.examples.length >= 3)).toBe(true);
     const games = (await call<Array<{ slug: string }>>('GET', '/games', undefined, token, EN)).json.map((g) => g.slug);
     expect(games).toEqual(expect.arrayContaining(['fale-a-frase', 'monte-a-frase', 'ouca-e-escreva', 'numeros-em-ingles', 'memoria-bancaria']));

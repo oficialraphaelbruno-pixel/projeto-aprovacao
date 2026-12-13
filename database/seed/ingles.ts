@@ -68,6 +68,19 @@ export const EN_UNITS: EnUnit[] = [
         examples: [{ en: 'The meeting is on Friday at 10 a.m.', pt: 'A reunião é na sexta-feira às 10h.' }, { en: 'My birthday is in July.', pt: 'Meu aniversário é em julho.' }, { en: 'It\'s half past six.', pt: 'São seis e meia.' }, { en: 'See you on Sunday.', pt: 'Te vejo no domingo.' }],
         tip: 'a.m. = da meia-noite ao meio-dia; p.m. = do meio-dia à meia-noite.',
       } },
+      { name: 'Como ler números: regras', lesson: {
+        intro: 'Números aparecem o tempo todo em placares, datas, preços e estatísticas. Cada tipo tem uma regra própria de leitura.',
+        points: [
+          'Ordinais (posições e datas): 1st first, 2nd second, 3rd third, 4th fourth, 5th fifth, 9th ninth, 12th twelfth, 20th twentieth, 21st twenty-first.',
+          'Anos: lidos em pares → 1998 = nineteen ninety-eight; 2026 = twenty twenty-six. De 2000 a 2009: 2005 = two thousand and five. 1905 = nineteen oh-five.',
+          'Decimais usam PONTO e se lê “point”: 2.5 = two point five; 0.75 = zero point seven five.',
+          'Milhares usam VÍRGULA: 1,500 = one thousand five hundred (também “fifteen hundred”).',
+          'Porcentagem: 60% = sixty percent. Preço: $4.99 = four ninety-nine (ou four dollars and ninety-nine cents).',
+          'Telefone: dígito por dígito; o zero pode ser “oh” e números repetidos viram “double”: 55 = double five.',
+        ],
+        examples: [{ en: 'We finished in third place.', pt: 'Terminamos em terceiro lugar.' }, { en: 'I was born in nineteen ninety-five.', pt: 'Eu nasci em 1995.' }, { en: 'The ticket costs twenty-four ninety-nine.', pt: 'O ingresso custa 24,99.' }, { en: 'Our team had sixty percent of possession.', pt: 'Nosso time teve sessenta por cento de posse de bola.' }, { en: 'Today is the twenty-first of June.', pt: 'Hoje é 21 de junho.' }],
+        tip: 'Cuidado com a vírgula e o ponto: em inglês, 1.5 é “um e meio” e 1,500 é “mil e quinhentos” — o contrário do português.',
+      } },
     ],
   },
   {
@@ -191,6 +204,68 @@ export const EN_UNITS: EnUnit[] = [
       } },
     ],
   },
+  {
+    slug: 'en-esportes', name: 'Esportes e futebol', block: 'Nível A1–A2', color: '#16a34a', icon: 'trophy',
+    lessons: [
+      { name: 'Vocabulário do futebol', lesson: {
+        intro: 'As palavras básicas para entender um jogo, ler notícias e conversar sobre futebol em inglês.',
+        points: [
+          'Nos EUA o futebol se chama soccer; no Reino Unido, football. O “futebol americano” é American football.',
+          'Pessoas: team (time), player (jogador), coach/manager (técnico), referee (árbitro), fan/supporter (torcedor).',
+          'Posições: goalkeeper (goleiro), defender (zagueiro/defensor), midfielder (meio-campista), forward/striker (atacante), winger (ponta).',
+          'Lugar e jogo: pitch/field (campo), stadium (estádio), match/game (partida), goal (gol e também a trave/meta), league (liga), cup (copa), championship (campeonato).',
+        ],
+        examples: [{ en: 'He is the best striker in the league.', pt: 'Ele é o melhor atacante da liga.' }, { en: 'The goalkeeper saved a penalty.', pt: 'O goleiro defendeu um pênalti.' }, { en: 'The fans are singing in the stadium.', pt: 'Os torcedores estão cantando no estádio.' }, { en: 'Our coach changed the team.', pt: 'Nosso técnico mudou o time.' }, { en: 'Do you play soccer?', pt: 'Você joga futebol?' }],
+        tip: '“Goal” é o gol marcado e também a meta: “He scored a goal” / “The ball went into the goal”.',
+      } },
+      { name: 'Placares, posições e estatísticas', lesson: {
+        intro: 'Como ler e falar os números do esporte: placar, minuto do jogo, classificação e estatísticas.',
+        points: [
+          'Placar no inglês britânico: 2-0 = two-nil; 1-1 = one all (ou one-one); 0-0 = nil-nil (ou “a goalless draw”).',
+          'Placar no inglês americano: 2-0 = two to nothing (ou two-zero); 3-1 = three to one.',
+          'Resultado: win (vitória), draw (UK) / tie (US) (empate), loss (derrota). We won 3-1. / They lost 2-0. / It ended in a draw.',
+          'Minuto do jogo usa ordinal: in the 90th minute = in the ninetieth minute. Acréscimos = stoppage time / added time.',
+          'Classificação: first place, top of the table (líder), relegation (rebaixamento), points (pontos), goal difference (saldo de gols).',
+          'Camisa: number ten (camisa 10). Estatística: sixty percent possession, five shots on target (chutes no gol).',
+        ],
+        examples: [{ en: 'Brazil won two-nil.', pt: 'O Brasil venceu por 2 a 0.' }, { en: 'The final score was three to one.', pt: 'O placar final foi 3 a 1.' }, { en: 'It ended one all.', pt: 'Terminou 1 a 1.' }, { en: 'He scored in the ninetieth minute.', pt: 'Ele marcou aos 45 do segundo tempo (90º minuto).' }, { en: 'We are top of the table with forty points.', pt: 'Somos líderes da tabela com quarenta pontos.' }],
+        tip: 'Leia o placar com o vencedor primeiro na frase: “We beat them three-one” ou “They lost three-one”.',
+      } },
+      { name: 'Regras do jogo', lesson: {
+        intro: 'As regras principais do futebol, com os termos que aparecem em transmissões e notícias.',
+        points: [
+          'Each team has eleven players. A match has two halves of forty-five minutes (dois tempos de 45 minutos) and a half-time break (intervalo).',
+          'Kick-off (saída de bola), throw-in (lateral), corner (escanteio), goal kick (tiro de meta).',
+          'Foul (falta), free kick (cobrança de falta), penalty (pênalti), offside (impedimento).',
+          'Yellow card (cartão amarelo), red card (cartão vermelho): two yellow cards in the same match mean a red card. A sent-off player cannot be replaced.',
+          'Substitution (substituição), extra time (prorrogação), penalty shoot-out (disputa de pênaltis), VAR (árbitro de vídeo).',
+        ],
+        examples: [{ en: 'The referee gave a penalty.', pt: 'O árbitro marcou pênalti.' }, { en: 'He was offside.', pt: 'Ele estava impedido.' }, { en: 'He got a red card and was sent off.', pt: 'Ele levou cartão vermelho e foi expulso.' }, { en: 'The game went to extra time.', pt: 'O jogo foi para a prorrogação.' }, { en: 'They won on penalties.', pt: 'Eles venceram nos pênaltis.' }],
+        tip: 'Em inglês, “pênalti marcado” é “a penalty was given/awarded”, e “converter” é “score”. Errar o pênalti = “miss a penalty”.',
+      } },
+      { name: 'Narração e conversa de torcedor', lesson: {
+        intro: 'Frases para assistir a um jogo, comentar com amigos e entender narradores.',
+        points: [
+          'Narração: What a goal! (Que golaço!) · He scores! · It\'s in! · So close! (Quase!) · What a save! (Que defesa!)',
+          'Torcida: Which team do you support? (Para qual time você torce?) · I support… · Come on! (Vamos!)',
+          'Opinião: They were unlucky (foram azarados) · The referee made a bad decision · They deserved to win (mereceram vencer).',
+        ],
+        examples: [{ en: 'Which team do you support?', pt: 'Para qual time você torce?' }, { en: 'Did you watch the game last night?', pt: 'Você viu o jogo ontem à noite?' }, { en: 'What a save!', pt: 'Que defesa!' }, { en: 'They deserved to win.', pt: 'Eles mereceram vencer.' }, { en: 'I can\'t believe we lost!', pt: 'Não acredito que perdemos!' }],
+      } },
+      { name: 'Outros esportes e suas contagens', lesson: {
+        intro: 'Cada esporte tem um jeito próprio de contar pontos. Conhecer as regras ajuda a entender os números.',
+        points: [
+          'Tennis: love = zero; os pontos de um game são 15, 30, 40 e game. 40-40 = deuce; depois vem advantage (vantagem).',
+          'Basketball: points (pontos), four quarters (quatro quartos), a three-pointer (cesta de três).',
+          'Volleyball: sets (sets) e points; uma partida vai até três sets vencidos (best of five).',
+          'Formula 1: lap (volta), pole position (largar em primeiro), podium (pódio), pit stop (parada nos boxes).',
+          'Corrida e atletismo: lap (volta), finish line (linha de chegada), personal best (recorde pessoal).',
+        ],
+        examples: [{ en: 'The score is thirty-love.', pt: 'O placar está 30 a 0 (tênis).' }, { en: 'It\'s deuce.', pt: 'Está 40 a 40 (iguais).' }, { en: 'She scored a three-pointer.', pt: 'Ela fez uma cesta de três.' }, { en: 'He started from pole position.', pt: 'Ele largou na pole position.' }, { en: 'I ran five kilometers today.', pt: 'Eu corri cinco quilômetros hoje.' }],
+        tip: 'No tênis, quem está sacando é dito primeiro: “fifteen-love” = o sacador tem 15 e o adversário 0.',
+      } },
+    ],
+  },
 ];
 
 /** Vocabulário (EN → PT) com exemplo. Categoria = tema; unit = unidade relacionada. */
@@ -213,6 +288,10 @@ export const EN_VOCAB: Array<{ term: string; pt: string; category: string; examp
   ...([['big', 'grande', 'It is a big city.'], ['small', 'pequeno', 'I have a small car.'], ['happy', 'feliz', 'I am happy today.'], ['sad', 'triste', 'Why are you sad?'], ['easy', 'fácil', 'This exercise is easy.'], ['difficult', 'difícil', 'The test was difficult.'], ['busy', 'ocupado', 'She is very busy.'], ['ready', 'pronto', 'Are you ready?'], ['new', 'novo', 'I have a new job.'], ['old', 'velho / antigo', 'This is an old house.'], ['beautiful', 'bonito(a)', 'What a beautiful day!'], ['important', 'importante', 'This is very important.']] as const).map(([term, pt, example]) => ({ term, pt, example, category: 'Adjetivos', unit: 'en-vocabulario' })),
   // Verbos
   ...([['to go', 'ir (went, gone)', 'I go to the gym.'], ['to have', 'ter (had, had)', 'I have two cats.'], ['to make', 'fazer, criar (made)', 'She made a cake.'], ['to do', 'fazer, executar (did, done)', 'I do my homework.'], ['to get', 'conseguir, receber (got)', 'I got a message.'], ['to take', 'pegar, levar (took, taken)', 'Take the bus.'], ['to know', 'saber, conhecer (knew, known)', 'I know the answer.'], ['to think', 'pensar, achar (thought)', 'I think it is right.'], ['to want', 'querer', 'I want to learn English.'], ['to need', 'precisar', 'I need help.'], ['to learn', 'aprender', 'We learn every day.'], ['to teach', 'ensinar (taught)', 'She teaches math.'], ['to understand', 'entender (understood)', 'I don\'t understand.'], ['to speak', 'falar (spoke, spoken)', 'Do you speak English?'], ['to write', 'escrever (wrote, written)', 'Write your name here.'], ['to read', 'ler (read, read)', 'I read every night.'], ['to find', 'encontrar (found)', 'I can\'t find my keys.'], ['to give up', 'desistir', 'Never give up.'], ['to look for', 'procurar', 'I\'m looking for my phone.'], ['to find out', 'descobrir', 'I found out the truth.']] as const).map(([term, pt, example]) => ({ term, pt, example, category: 'Verbos', unit: 'en-verbos' })),
+  // Esportes e futebol
+  ...([['soccer', 'futebol (EUA)', 'Do you play soccer on weekends?'], ['football', 'futebol (Reino Unido) / futebol americano (EUA)', 'Football is popular in England.'], ['team', 'time, equipe', 'Our team won today.'], ['player', 'jogador', 'He is a great player.'], ['coach', 'técnico, treinador', 'The coach is angry.'], ['referee', 'árbitro', 'The referee stopped the game.'], ['fan', 'torcedor, fã', 'The fans are happy.'], ['goalkeeper', 'goleiro', 'The goalkeeper made a great save.'], ['defender', 'zagueiro, defensor', 'He plays as a defender.'], ['midfielder', 'meio-campista', 'She is a creative midfielder.'], ['striker', 'atacante, centroavante', 'The striker scored twice.'], ['pitch', 'campo (de jogo)', 'The players are on the pitch.'], ['match', 'partida', 'The match starts at four.'], ['to score', 'marcar (gol, ponto)', 'He scored in the last minute.'], ['draw', 'empate (UK)', 'The game ended in a draw.'], ['to win', 'vencer (won)', 'We won three to one.'], ['to lose', 'perder (lost)', 'They lost two-nil.'], ['nil', 'zero (em placares, UK)', 'It finished two-nil.'], ['foul', 'falta', 'That was a foul!'], ['free kick', 'cobrança de falta', 'He scored from a free kick.'], ['penalty', 'pênalti', 'The referee gave a penalty.'], ['offside', 'impedimento', 'The goal was offside.'], ['corner', 'escanteio', 'They have a corner.'], ['throw-in', 'lateral (arremesso)', 'It\'s a throw-in for Brazil.'], ['yellow card', 'cartão amarelo', 'He got a yellow card.'], ['red card', 'cartão vermelho', 'A red card means you leave the game.'], ['half-time', 'intervalo', 'The score at half-time was one all.'], ['extra time', 'prorrogação', 'The final went to extra time.'], ['penalty shoot-out', 'disputa de pênaltis', 'They won the penalty shoot-out.'], ['league table', 'tabela de classificação', 'We are third in the league table.'], ['to support', 'torcer por, apoiar', 'Which team do you support?'], ['league', 'liga, campeonato', 'It is the best league in the world.']] as const).map(([term, pt, example]) => ({ term, pt, example, category: 'Esportes e futebol', unit: 'en-esportes' })),
+  // Números ordinais
+  ...([['first', 'primeiro (1st)', 'We finished in first place.'], ['second', 'segundo (2nd)', 'He came second.'], ['third', 'terceiro (3rd)', 'It is my third match.'], ['fifth', 'quinto (5th)', 'Today is the fifth of May.'], ['ninth', 'nono (9th)', 'She lives on the ninth floor.'], ['twelfth', 'décimo segundo (12th)', 'Our team is twelfth.'], ['twentieth', 'vigésimo (20th)', 'It is the twentieth game of the season.']] as const).map(([term, pt, example]) => ({ term, pt, example, category: 'Números ordinais', unit: 'en-fundamentos' })),
 ];
 
 /** Frases para Fale a frase / Monte a frase / Ouça e escreva. */
@@ -267,6 +346,18 @@ export const EN_PHRASES: Array<{ en: string; pt: string; unit: string; level: 1 
   { en: 'I always drink water in the morning.', pt: 'Eu sempre bebo água de manhã.', unit: 'en-escrita', level: 2 },
   { en: 'Could you send me the report?', pt: 'Você poderia me enviar o relatório?', unit: 'en-escrita', level: 3 },
   { en: 'Thank you for your help.', pt: 'Obrigado pela sua ajuda.', unit: 'en-escrita', level: 1 },
+  { en: 'Which team do you support?', pt: 'Para qual time você torce?', unit: 'en-esportes', level: 1 },
+  { en: 'Did you watch the game last night?', pt: 'Você viu o jogo ontem à noite?', unit: 'en-esportes', level: 2 },
+  { en: 'Brazil won two-nil.', pt: 'O Brasil venceu por dois a zero.', unit: 'en-esportes', level: 1 },
+  { en: 'The game ended in a draw.', pt: 'O jogo terminou empatado.', unit: 'en-esportes', level: 2 },
+  { en: 'The referee gave a penalty.', pt: 'O árbitro marcou pênalti.', unit: 'en-esportes', level: 2 },
+  { en: 'He scored in the ninetieth minute.', pt: 'Ele marcou no nonagésimo minuto.', unit: 'en-esportes', level: 3 },
+  { en: 'What a goal!', pt: 'Que golaço!', unit: 'en-esportes', level: 1 },
+  { en: 'He got a yellow card.', pt: 'Ele levou cartão amarelo.', unit: 'en-esportes', level: 1 },
+  { en: 'We are third in the league table.', pt: 'Estamos em terceiro na tabela.', unit: 'en-esportes', level: 3 },
+  { en: 'They won on penalties.', pt: 'Eles venceram nos pênaltis.', unit: 'en-esportes', level: 2 },
+  { en: 'I was born in nineteen ninety-five.', pt: 'Eu nasci em mil novecentos e noventa e cinco.', unit: 'en-fundamentos', level: 2 },
+  { en: 'Today is the twenty-first of June.', pt: 'Hoje é vinte e um de junho.', unit: 'en-fundamentos', level: 2 },
 ];
 
 /** Complete a frase (gramática). A lacuna é marcada com ___. */
@@ -311,6 +402,15 @@ export const EN_GAPS: Array<{ sentence: string; answer: string; options: string[
   { sentence: 'It was raining, ___ we stayed home.', answer: 'so', options: ['so', 'but', 'because', 'or'], explanation: 'Consequência: so.', unit: 'en-escrita' },
   { sentence: 'I ___ study at night. (sempre)', answer: 'always', options: ['always', 'never', 'sometimes', 'usually'], explanation: 'Always = sempre (antes do verbo principal).', unit: 'en-escrita' },
   { sentence: 'She has a ___ house.', answer: 'big', options: ['big', 'bigs', 'house big', 'the big'], explanation: 'O adjetivo vem antes do substantivo e não vai para o plural.', unit: 'en-escrita' },
+  { sentence: 'Our team ___ the match 3-1.', answer: 'won', options: ['won', 'win', 'winned', 'wins'], explanation: 'Passado de win é won (irregular).', unit: 'en-esportes' },
+  { sentence: 'They ___ two-nil yesterday.', answer: 'lost', options: ['lost', 'lose', 'losed', 'loss'], explanation: 'Passado de lose é lost. “Loss” é o substantivo (derrota).', unit: 'en-esportes' },
+  { sentence: 'The referee ___ a penalty.', answer: 'gave', options: ['gave', 'did', 'made', 'took'], explanation: 'O árbitro “gives/awards” o pênalti.', unit: 'en-esportes' },
+  { sentence: 'He scored in the ___ minute. (90º)', answer: 'ninetieth', options: ['ninetieth', 'ninety', 'nineteenth', 'ninetyth'], explanation: 'Minuto do jogo usa ordinal: ninetieth (y vira ie + th).', unit: 'en-esportes' },
+  { sentence: 'The game ended in a ___ (empate).', answer: 'draw', options: ['draw', 'tie up', 'equal', 'drawn'], explanation: 'Empate = draw (UK) ou tie (EUA).', unit: 'en-esportes' },
+  { sentence: 'Which team do you ___? (torcer)', answer: 'support', options: ['support', 'cheer', 'twist', 'supporter'], explanation: 'Torcer para um time = support a team.', unit: 'en-esportes' },
+  { sentence: 'We finished in ___ place. (3º)', answer: 'third', options: ['third', 'three', 'threeth', 'thirth'], explanation: 'Ordinal de three é third.', unit: 'en-fundamentos' },
+  { sentence: 'My birthday is on the ___ of May. (2)', answer: 'second', options: ['second', 'two', 'twoth', 'secondth'], explanation: 'Datas usam ordinais: the second of May.', unit: 'en-fundamentos' },
+  { sentence: '2.5 is read “two ___ five”.', answer: 'point', options: ['point', 'comma', 'dot', 'and'], explanation: 'Decimais em inglês: ponto, lido “point”.', unit: 'en-fundamentos' },
 ];
 
 /** Verdadeiro ou falso sobre regras e vocabulário (trap = pegadinha). */
@@ -339,6 +439,17 @@ export const EN_TRUE_FALSE: Array<{ statement: string; answer: boolean; explanat
   { statement: '“Will” é usado para decisões tomadas na hora.', answer: true, explanation: 'O telefone tocou? I\'ll answer it.' },
   { statement: 'Usa-se “in” antes de horas: “in 8 o\'clock”.', answer: false, explanation: 'Horas usam “at”: at 8 o\'clock.', trap: true },
   { statement: '“Children” é o plural de “child”.', answer: true, explanation: 'Plural irregular: one child, two children.' },
+  { statement: 'No inglês britânico, o placar 2-0 é lido “two-nil”.', answer: true, explanation: 'Nil = zero em placares no Reino Unido. Nos EUA: two to nothing.' },
+  { statement: '“Offside” significa escanteio.', answer: false, explanation: 'Offside = impedimento. Escanteio = corner.', trap: true },
+  { statement: 'Nos EUA, o futebol é chamado de “soccer”.', answer: true, explanation: 'Lá, “football” é o futebol americano.' },
+  { statement: '“Penalty shoot-out” significa prorrogação.', answer: false, explanation: 'É a disputa de pênaltis. Prorrogação = extra time.', trap: true },
+  { statement: 'Dois cartões amarelos na mesma partida resultam em cartão vermelho.', answer: true, explanation: 'O jogador é expulso (sent off).' },
+  { statement: '“Coach” significa torcedor.', answer: false, explanation: 'Coach = técnico. Torcedor = fan ou supporter.', trap: true },
+  { statement: 'No tênis, “love” significa zero.', answer: true, explanation: 'Fifteen-love = 15 a 0.' },
+  { statement: 'O ano 1998 é lido “nineteen ninety-eight”.', answer: true, explanation: 'Anos são lidos em pares: 19 / 98.' },
+  { statement: 'Em inglês, 3.5 é lido “three comma five”.', answer: false, explanation: 'Decimal usa ponto: three point five.', trap: true },
+  { statement: 'O ordinal de “one” é “oneth”.', answer: false, explanation: '1st = first. Também irregulares: second, third, fifth, ninth, twelfth.', trap: true },
+  { statement: 'Uma partida de futebol tem dois tempos de 45 minutos.', answer: true, explanation: 'Two halves of forty-five minutes, mais os acréscimos (stoppage time).' },
 ];
 
 /** Como se diz em inglês? (PT → EN) com distratores comuns de brasileiros. */
@@ -361,6 +472,10 @@ export const EN_TRANSLATE: Array<{ pt: string; en: string; wrong: [string, strin
   { pt: 'Onde fica o banheiro?', en: 'Where is the bathroom?', wrong: ['Where stays the bathroom?', 'Where the bathroom is?', 'Where is located bathroom?'], explanation: 'Pergunta com to be: Where is…?' },
   { pt: 'Ele trabalha aos sábados.', en: 'He works on Saturdays.', wrong: ['He work on Saturdays.', 'He works in Saturdays.', 'He works at Saturdays.'], explanation: 'He + works; dias com “on”.' },
   { pt: 'Estou procurando um emprego.', en: 'I\'m looking for a job.', wrong: ['I\'m looking a job.', 'I\'m searching a job for.', 'I\'m looking at a job.'], explanation: 'Look for = procurar.' },
+  { pt: 'O jogo terminou empatado.', en: 'The game ended in a draw.', wrong: ['The game finished tied up.', 'The game ended in an equal.', 'The game was drawed.'], explanation: 'Empate = draw (UK) / tie (EUA).' },
+  { pt: 'Para qual time você torce?', en: 'Which team do you support?', wrong: ['Which team do you twist for?', 'Which team are you cheering?', 'Which team you support?'], explanation: 'Torcer = support. Pergunta com do.' },
+  { pt: 'Ele estava impedido.', en: 'He was offside.', wrong: ['He was impeded.', 'He was in offside.', 'He were offside.'], explanation: 'Impedimento = offside (sem “in”).' },
+  { pt: 'Nós ganhamos de 3 a 1.', en: 'We won three to one.', wrong: ['We gained three to one.', 'We winned three to one.', 'We won three for one.'], explanation: 'Ganhar jogo = win (won). “Gain” é ganhar peso/vantagem.' },
 ];
 
 /** Temas para a prática de escrita corrigida pela IA. */
@@ -373,6 +488,7 @@ export const EN_WRITING_PROMPTS = [
   'Describe your city: what there is to do, the weather and what you like about it.',
   'Write about a person you admire and why.',
   'Describe your dream trip: where you want to go, with whom and what you want to see.',
+  'Write about your favorite team or sport: who you support, the best game you saw and the final score.',
 ];
 
 /** Frases motivacionais da área de idiomas (o painel desta área mostra só estas). */

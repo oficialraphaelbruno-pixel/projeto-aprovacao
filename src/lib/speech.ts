@@ -43,31 +43,4 @@ export async function startRecording(maxMs = 15000): Promise<{ stop: () => void;
   return { stop: () => { clearTimeout(timer); if (rec.state !== 'inactive') rec.stop(); }, done };
 }
 
-/* ───────── Comparação algorítmica (sem IA) ───────── */
-const CONTRACTIONS: Record<string, string> = {
-  "i'm": 'i am', "you're": 'you are', "he's": 'he is', "she's": 'she is', "it's": 'it is', "we're": 'we are', "they're": 'they are',
-  "don't": 'do not', "doesn't": 'does not', "didn't": 'did not', "isn't": 'is not', "aren't": 'are not', "wasn't": 'was not', "weren't": 'were not',
-  "can't": 'can not', cannot: 'can not', "won't": 'will not', "i'll": 'i will', "you'll": 'you will', "we'll": 'we will', "let's": 'let us', "i'd": 'i would', "what's": 'what is', "that's": 'that is', "there's": 'there is',
-};
-const NUM: Record<string, string> = { '0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine', '10': 'ten', '30': 'thirty' };
-/** Normaliza para comparar: minúsculas, sem pontuação, contrações expandidas, números simples por extenso. */
-export function normalizeWords(s: string): string[] {
-  return s.toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean)
-    .flatMap((w) => (CONTRACTIONS[w] ?? NUM[w] ?? w.replace(/'/g, '')).split(' '));
-}
-
-/** Alinhamento por LCS: marca quais palavras da frase-alvo foram ditas/escritas. */
-export function compareWords(target: string, said: string): { words: Array<{ word: string; ok: boolean }>; score: number } {
-  const display = target.split(/\s+/).filter(Boolean);
-  const t = normalizeWords(target); const s = normalizeWords(said);
-  const dp = Array.from({ length: t.length + 1 }, () => new Array<number>(s.length + 1).fill(0));
-  for (let i = t.length - 1; i >= 0; i--) for (let j = s.length - 1; j >= 0; j--) dp[i][j] = t[i] === s[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
-  const okNorm = new Array<boolean>(t.length).fill(false);
-  for (let i = 0, j = 0; i < t.length && j < s.length;) { if (t[i] === s[j]) { okNorm[i] = true; i++; j++; } else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++; }
-  const extra = Math.max(0, s.length - dp[0][0]);
-  const score = t.length ? Math.max(0, (dp[0][0] - extra * 0.5) / t.length) : 0;
-  // projeta o acerto das palavras normalizadas nas palavras exibidas (contrações contam como 1)
-  let k = 0;
-  const words = display.map((w) => { const n = normalizeWords(w).length; if (!n) return { word: w, ok: true }; const ok = okNorm.slice(k, k + n).every(Boolean); k += n; return { word: w, ok }; });
-  return { words, score: Math.round(score * 100) / 100 };
-}
+export { normalizeWords, compareWords } from './english';

@@ -69,3 +69,4 @@ Analytics + Índice de preparação ✅ · Raio-X da banca ✅ (aguarda questõe
 - Jogos novos: Fale a Frase (microfone → transcrição OpenAI → nota algorítmica por palavra), Monte a Frase, Ouça e Escreva (voz do navegador, grátis), Números em Inglês (procedural) ✅
 - Escrita com correção pela IA (erros explicados em português, texto corrigido, nível CEFR) e Professor IA no chat ✅
 - Painel: progresso = 40% lições + 30% acerto nos exercícios + 15% retenção + 15% constância; recomendações próprias ✅
+- Inglês: unidade “Esportes e futebol” (5 lições: vocabulário, placares/estatísticas, regras, narração, outros esportes) e lição “Como ler números”; Números em Inglês agora inclui ordinais, anos e placares ✅

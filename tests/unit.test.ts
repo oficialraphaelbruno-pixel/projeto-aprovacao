@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { numberToWords, makeNumberItems } from '../src/lib/english';
-import { compareWords } from '../src/lib/speech';
+import { numberToWords, makeNumberItems, compareWords, ordinalWords, ordinalShort, yearWords, scoreUK } from '../src/lib/english';
 import { pickModel, isReasoningModel } from '../worker/lib/openai';
 import { parseNewsRss, parseOfficialPage, decodeHtml, NEWS_CONFIG } from '../worker/lib/contest-news';
 import { review, preview, retrievability } from '../worker/lib/fsrs';
@@ -119,8 +118,15 @@ describe('inglês (algorítmico)', () => {
   it('números por extenso', () => {
     expect(numberToWords(0)).toBe('zero'); expect(numberToWords(14)).toBe('fourteen'); expect(numberToWords(40)).toBe('forty'); expect(numberToWords(45)).toBe('forty-five');
     expect(numberToWords(350)).toBe('three hundred and fifty'); expect(numberToWords(1500)).toBe('one thousand five hundred'); expect(numberToWords(2005)).toBe('two thousand and five');
-    const items = makeNumberItems(20);
+    const items = makeNumberItems(40);
     expect(items.every((x) => x.options.length === 4 && x.options.includes(x.answer) && new Set(x.options).size === 4)).toBe(true);
+  });
+  it('ordinais, anos e placares de futebol', () => {
+    expect([1, 2, 3, 4, 5, 8, 9, 12, 20, 21, 22, 90].map(ordinalWords)).toEqual(['first', 'second', 'third', 'fourth', 'fifth', 'eighth', 'ninth', 'twelfth', 'twentieth', 'twenty-first', 'twenty-second', 'ninetieth']);
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23].map(ordinalShort)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd']);
+    expect(yearWords(1998)).toBe('nineteen ninety-eight'); expect(yearWords(2026)).toBe('twenty twenty-six'); expect(yearWords(2005)).toBe('two thousand and five');
+    expect(yearWords(1905)).toBe('nineteen oh-five'); expect(yearWords(1900)).toBe('nineteen hundred'); expect(yearWords(2000)).toBe('two thousand');
+    expect(scoreUK(2, 0)).toBe('two-nil'); expect(scoreUK(1, 1)).toBe('one all'); expect(scoreUK(0, 0)).toBe('nil-nil'); expect(scoreUK(3, 1)).toBe('three-one');
   });
   it('compara a fala palavra por palavra (contrações e pontuação)', () => {
     expect(compareWords("I'm studying right now.", 'I am studying right now').score).toBe(1);

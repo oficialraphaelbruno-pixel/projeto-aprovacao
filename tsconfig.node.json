@@ -23,6 +23,8 @@
     "vitest.config.ts",
     "drizzle.config.ts",
     "tests",
-    "worker"
+    "worker",
+    "src/lib/english.ts",
+    "src/lib/utils.ts"
   ]
 }
