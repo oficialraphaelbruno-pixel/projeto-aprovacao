@@ -79,7 +79,7 @@ ai.post('/chat', async (c) => {
   }
   await db.execute(sql`insert into chat_messages (conversation_id, role, content) values (${convId}, 'user', ${b.message})`);
   const contest = c.get('contest');
-  const ctx: CallCtx = { db, apiKey: c.env.OPENAI_API_KEY, userId: u.id, feature: 'mentor_chat', contestId: contest.id };
+  const ctx: CallCtx = { db, apiKey: c.env.OPENAI_API_KEY, userId: u.id, feature: 'mentor_chat', contestId: contest.id, aiLimitBrl: c.get('access')?.aiLimitBrl ?? null };
   const subjRows = (await db.execute(sql`select slug, name from subjects where contest_id = ${contest.id} order by sort`)).rows as Array<{ slug: string; name: string }>;
   const tools = buildTools(subjRows.map((r) => r.slug) as [string, ...string[]]);
 
@@ -140,7 +140,7 @@ ai.delete('/conversations/:id', async (c) => { await c.get('db').execute(sql`del
 ai.get('/budget', async (c) => c.json({ ...(await budgetStatus(c.get('db'))), configured: Boolean(c.env.OPENAI_API_KEY) }));
 
 /* Endpoints diretos de geração (mesmo código das ferramentas do Mentor) */
-const ctxOf = (c: { env: AppEnv['Bindings']; get: (k: 'db' | 'user' | 'contest') => never }, feature: string): CallCtx => ({ db: c.get('db'), apiKey: c.env.OPENAI_API_KEY, userId: (c.get('user') as { id: string }).id, feature, contestId: (c.get('contest') as Contest).id });
+const ctxOf = (c: { env: AppEnv['Bindings']; get: (k: 'db' | 'user' | 'contest' | 'access') => never }, feature: string): CallCtx => ({ db: c.get('db'), apiKey: c.env.OPENAI_API_KEY, userId: (c.get('user') as { id: string }).id, feature, contestId: (c.get('contest') as Contest).id, aiLimitBrl: (c.get('access') as { aiLimitBrl: number | null } | undefined)?.aiLimitBrl ?? null });
 ai.post('/generate/flashcards', async (c) => {
   const b = z.object({ topic: z.string().min(2).max(200), subjectSlug: z.string().optional(), count: z.number().int().min(3).max(40) }).parse(await c.req.json());
   await limit(c, c.get('user').id);

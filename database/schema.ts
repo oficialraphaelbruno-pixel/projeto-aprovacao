@@ -45,6 +45,22 @@ export const users = pgTable('users', {
   lastSeenAt: ts('last_seen_at'),
 });
 
+/**
+ * Acesso de convidados/clientes. O titular (ADMIN_EMAILS) tem acesso total; qualquer outra conta precisa estar aqui e ativa.
+ * contests = slugs das áreas liberadas (null = todas). ai_monthly_limit_brl = teto de gasto de IA do usuário no mês (null = sem teto).
+ */
+export const userAccess = pgTable('user_access', {
+  email: text('email').primaryKey(),
+  name: text('name'),
+  authUserId: text('auth_user_id'),
+  contests: text('contests').array(),
+  aiMonthlyLimitBrl: numeric('ai_monthly_limit_brl', { precision: 10, scale: 2 }),
+  status: text('status').notNull().default('active'), // active | disabled
+  notes: text('notes'),
+  createdAt: createdAt(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});
+
 export const profiles = pgTable('profiles', {
   userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
   displayName: text('display_name'),

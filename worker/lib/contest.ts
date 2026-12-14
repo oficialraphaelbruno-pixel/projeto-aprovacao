@@ -6,6 +6,7 @@ import { createMiddleware } from 'hono/factory';
 import { sql } from 'drizzle-orm';
 import type { AppEnv } from '../env';
 import type { Db } from './db';
+import { HttpError } from './errors';
 
 export interface Contest {
   id: number; slug: string; name: string; short_name: string; kind: string; organization: string; position: string; board: string | null;
@@ -21,8 +22,15 @@ export async function listContests(db: Db, fresh = false): Promise<Contest[]> {
   return cache.list;
 }
 
+/** Áreas que o usuário pode ver (convidados podem ter só algumas, ex.: apenas idiomas). */
+export async function visibleContests(db: Db, access?: { contests: string[] | null }) {
+  const list = await listContests(db);
+  return access?.contests ? list.filter((x) => access.contests!.includes(x.slug)) : list;
+}
+
 export const withContest = createMiddleware<AppEnv>(async (c, next) => {
-  const list = await listContests(c.get('db'));
+  const list = await visibleContests(c.get('db'), c.get('access'));
+  if (!list.length) throw new HttpError(403, 'Nenhuma área liberada para a sua conta. Fale com o administrador.', 'forbidden');
   const slug = (c.req.header('x-contest') ?? c.req.query('concurso') ?? DEFAULT_CONTEST).trim();
   const contest = list.find((x) => x.slug === slug) ?? list.find((x) => x.slug === DEFAULT_CONTEST) ?? list[0];
   c.set('contest', contest);

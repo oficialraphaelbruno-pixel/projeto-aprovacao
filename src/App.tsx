@@ -40,6 +40,7 @@ const Settings = lazy(() => import('./pages/Settings'));
 const AdminCosts = lazy(() => import('./pages/admin/Costs'));
 const AdminMaterials = lazy(() => import('./pages/admin/Materials'));
 const AdminSystem = lazy(() => import('./pages/admin/System'));
+const AdminUsers = lazy(() => import('./pages/admin/Users'));
 
 /** Área autenticada: exige um concurso escolhido; cada concurso é uma área isolada. */
 function ContestGate() {
@@ -104,6 +105,7 @@ export default function App() {
             <Route path="admin/custos" element={<AdminCosts />} />
             <Route path="admin/materiais" element={<AdminMaterials />} />
             <Route path="admin/sistema" element={<AdminSystem />} />
+            <Route path="admin/usuarios" element={<AdminUsers />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

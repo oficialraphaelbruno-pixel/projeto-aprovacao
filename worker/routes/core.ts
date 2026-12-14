@@ -7,7 +7,7 @@ import type { AppEnv } from '../env';
 import { getPendingReviews, readinessIndex, getWeakTopics } from '../lib/services';
 import { ensureMissions, xpForLevel } from '../lib/gamification';
 import { todayBR } from '../lib/dates';
-import { listContests } from '../lib/contest';
+import { visibleContests } from '../lib/contest';
 import { notFound } from '../lib/errors';
 
 export const core = new Hono<AppEnv>();
@@ -21,13 +21,13 @@ core.get('/me', async (c) => {
 
 /** Concursos disponíveis (áreas de estudo separadas) e escolha do concurso ativo — sincronizada entre dispositivos. */
 core.get('/contests', async (c) => {
-  const list = await listContests(c.get('db'));
+  const list = await visibleContests(c.get('db'), c.get('access'));
   return c.json(list.map((x) => ({ slug: x.slug, name: x.name, shortName: x.short_name, kind: x.kind, organization: x.organization, position: x.position, board: x.board, examDate: x.exam_date, theme: x.theme, logo: x.logo, icon: x.icon, info: x.info })));
 });
 core.put('/me/contest', async (c) => {
   const { slug } = z.object({ slug: z.string().min(2).max(80) }).parse(await c.req.json());
-  const contest = (await listContests(c.get('db'))).find((x) => x.slug === slug);
-  if (!contest) throw notFound('Concurso não encontrado');
+  const contest = (await visibleContests(c.get('db'), c.get('access'))).find((x) => x.slug === slug);
+  if (!contest) throw notFound('Área não encontrada ou não liberada para sua conta');
   await c.get('db').execute(sql`insert into profiles (user_id, active_contest_id) values (${c.get('user').id}, ${contest.id})
     on conflict (user_id) do update set active_contest_id = excluded.active_contest_id, updated_at = now()`);
   return c.json({ ok: true, slug });

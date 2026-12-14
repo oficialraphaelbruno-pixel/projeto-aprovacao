@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { useTheme } from '@/hooks/useTheme';
 import { Logo } from './Logo';
 import { useContest } from '@/hooks/useContest';
-import { Landmark, Building2, Languages } from 'lucide-react';
+import { Landmark, Building2, Languages, Users } from 'lucide-react';
 import { PomodoroProvider } from '@/hooks/usePomodoro';
 import { MiniPomodoro } from '@/components/MiniPomodoro';
 import { PageLoader } from './ui';
@@ -35,7 +35,7 @@ const NAV: Array<{ group: string; items: Item[]; admin?: boolean }> = [
   { group: 'Memorizar', items: [{ to: '/revisao', label: 'Revisão espaçada', icon: Repeat }, { to: '/flashcards', label: 'Flashcards', icon: Layers }, { to: '/arena', label: 'Arena do Conhecimento', icon: Gamepad2, hide: EXAM_ONLY }] },
   { group: 'Organizar', items: [{ to: '/planejamento', label: 'Planejamento e ciclo', icon: CalendarRange, hide: EXAM_ONLY }, { to: '/foco', label: 'Pomodoro e foco', icon: Timer }, { to: '/mentor', label: 'Mentor IA', icon: Bot, alt: { idioma: 'Professor IA' } }] },
   { group: 'Evoluir', items: [{ to: '/desempenho', label: 'Desempenho', icon: BarChart3 }, { to: '/raio-x', label: 'Raio-X da banca', icon: ScanSearch, hide: EXAM_ONLY }, { to: '/conquistas', label: 'Conquistas e níveis', icon: Trophy }] },
-  { group: 'Administração', admin: true, items: [{ to: '/admin/custos', label: 'Central de Consumo e Custos', icon: Wallet }, { to: '/admin/materiais', label: 'Materiais e processamento', icon: Upload }, { to: '/admin/sistema', label: 'Sistema e segurança', icon: ShieldCheck }] },
+  { group: 'Administração', admin: true, items: [{ to: '/admin/usuarios', label: 'Usuários e acessos', icon: Users }, { to: '/admin/custos', label: 'Central de Consumo e Custos', icon: Wallet }, { to: '/admin/materiais', label: 'Materiais e processamento', icon: Upload }, { to: '/admin/sistema', label: 'Sistema e segurança', icon: ShieldCheck }] },
 ];
 const MOBILE = [{ to: '/', label: 'Início', icon: LayoutDashboard }, { to: '/questoes', label: 'Questões', icon: ListChecks }, { to: '/revisao', label: 'Revisão', icon: Repeat }, { to: '/arena', label: 'Arena', icon: Gamepad2 }];
 const MOBILE_IDIOMA = [{ to: '/', label: 'Início', icon: LayoutDashboard }, { to: '/trilhas', label: 'Lições', icon: RouteIcon }, { to: '/revisao', label: 'Revisão', icon: Repeat }, { to: '/arena', label: 'Jogos', icon: Gamepad2 }];

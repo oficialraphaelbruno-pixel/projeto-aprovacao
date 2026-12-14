@@ -36,6 +36,10 @@ export function ContestProvider({ children }: { children: ReactNode }) {
   const serverChoice = (me.data?.profile as { active_contest?: string | null } | null | undefined)?.active_contest ?? null;
   const ready = contests.isSuccess && me.isSuccess;
   const active = list.find((c) => c.slug === slug) ?? null;
-  return <ContestCtx.Provider value={{ contests: list, active, ready, needsChoice: ready && (pick || (!serverChoice && !slug)), choose }}>{children}</ContestCtx.Provider>;
+  // Área salva que não está (mais) liberada para a conta → volta à escolha
+  const needsChoice = ready && (pick || !active || (!serverChoice && !slug));
+  // Conta com uma única área liberada: entra direto, sem tela de escolha
+  useEffect(() => { if (ready && list.length === 1 && (needsChoice || !active)) void choose(list[0].slug); }, [ready, list.length, needsChoice]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <ContestCtx.Provider value={{ contests: list, active, ready, needsChoice: needsChoice && list.length !== 1, choose }}>{children}</ContestCtx.Provider>;
 }
 export const useContest = () => useContext(ContestCtx);

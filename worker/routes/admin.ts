@@ -3,11 +3,11 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { sql } from 'drizzle-orm';
 import type { AppEnv } from '../env';
-import { requireAdmin } from '../lib/auth';
+import { requireAdmin, invalidateAccess } from '../lib/auth';
 import { budgetStatus, invalidateAiConfig } from '../lib/budget';
 import { chunkPages } from '../lib/chunk';
 import { embed } from '../lib/openai';
-import { badRequest, notFound } from '../lib/errors';
+import { badRequest, notFound, HttpError } from '../lib/errors';
 import { monthBR, todayBR } from '../lib/dates';
 
 export const admin = new Hono<AppEnv>();
@@ -196,4 +196,84 @@ admin.get('/export', async (c) => {
   await db.execute(sql`insert into audit_logs (user_id, action, entity) values (${u}, 'data_export', 'all')`);
   c.header('content-disposition', `attachment; filename="projeto-aprovacao-backup-${todayBR()}.json"`);
   return c.json(out);
+});
+
+/* ───────── Usuários convidados (contas de teste/clientes) ─────────
+ * As contas são criadas no Neon Auth pelo plugin Admin, usando a sessão do titular (cookie HttpOnly repassado
+ * do navegador). O cadastro público continua desativado. O acesso ao app é controlado em user_access. */
+async function authAdmin(c: { env: AppEnv['Bindings']; req: { header: (n: string) => string | undefined; url: string } }, action: string, body: Record<string, unknown>) {
+  const cookie = c.req.header('cookie');
+  if (!cookie) throw new HttpError(401, 'Sessão do administrador não encontrada. Saia e entre novamente.', 'unauthorized');
+  const r = await fetch(`${c.env.NEON_AUTH_URL}/admin/${action}`, {
+    method: 'POST', headers: { 'content-type': 'application/json', cookie, origin: new URL(c.req.url).origin }, body: JSON.stringify(body),
+  });
+  const data = await r.json().catch(() => ({})) as Record<string, unknown> & { message?: string; code?: string };
+  if (!r.ok) {
+    const msg = String(data.message ?? data.code ?? `HTTP ${r.status}`);
+    if (/already exists|USER_ALREADY_EXISTS/i.test(msg)) throw new HttpError(409, 'Já existe uma conta com esse e-mail.', 'conflict');
+    if (r.status === 401 || r.status === 403) throw new HttpError(403, 'O Neon Auth recusou a operação: sua conta precisa do papel admin no Neon Auth (já configurado) e de uma sessão recente. Saia e entre novamente.', 'forbidden');
+    throw new HttpError(502, `Falha no serviço de login: ${msg}`, 'auth_upstream');
+  }
+  return data;
+}
+const accessSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  contests: z.array(z.string().min(2).max(80)).max(20).nullable(),
+  aiMonthlyLimitBrl: z.number().min(0).max(1000).nullable(),
+  notes: z.string().max(500).nullable().optional(),
+});
+
+admin.get('/users', async (c) => {
+  const r = await c.get('db').execute(sql`select a.email, a.name, a.contests, a.ai_monthly_limit_brl, a.status, a.notes, a.created_at, u.id user_id, u.last_seen_at,
+      (select coalesce(sum(l.cost_brl), 0) from ai_usage_logs l where l.user_id = u.id and l.created_at >= date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo') ai_spent_month,
+      (select coalesce(sum(s.minutes), 0) from study_statistics s where s.user_id = u.id and s.day > current_date - 30) minutes_30d,
+      (select xp_total from user_levels lv where lv.user_id = u.id) xp
+    from user_access a left join users u on u.email = a.email order by a.created_at desc`);
+  return c.json(r.rows);
+});
+
+admin.post('/users', async (c) => {
+  const b = accessSchema.extend({ email: z.string().trim().toLowerCase().email(), password: z.string().min(8).max(72) }).parse(await c.req.json());
+  const db = c.get('db');
+  if ((c.env.ADMIN_EMAILS ?? '').toLowerCase().split(',').map((x) => x.trim()).includes(b.email)) throw badRequest('Esse e-mail já é o titular da plataforma.');
+  const created = await authAdmin(c, 'create-user', { email: b.email, password: b.password, name: b.name, role: 'user' }) as { user?: { id?: string } };
+  await db.execute(sql`insert into user_access (email, name, auth_user_id, contests, ai_monthly_limit_brl, status, notes)
+    values (${b.email}, ${b.name}, ${created.user?.id ?? null}, ${b.contests ? sql`${`{${b.contests.join(',')}}`}::text[]` : sql`null`}, ${b.aiMonthlyLimitBrl}, 'active', ${b.notes ?? null})
+    on conflict (email) do update set name = excluded.name, auth_user_id = excluded.auth_user_id, contests = excluded.contests, ai_monthly_limit_brl = excluded.ai_monthly_limit_brl, status = 'active', updated_at = now()`);
+  await db.execute(sql`insert into audit_logs (user_id, action, entity, data) values (${c.get('user').id}, 'user_invited', 'user_access', ${JSON.stringify({ email: b.email, contests: b.contests })}::jsonb)`);
+  invalidateAccess(b.email);
+  return c.json({ ok: true, email: b.email }, 201);
+});
+
+admin.put('/users/:email', async (c) => {
+  const email = decodeURIComponent(c.req.param('email')).toLowerCase();
+  const b = accessSchema.parse(await c.req.json());
+  const r = await c.get('db').execute(sql`update user_access set name = ${b.name}, contests = ${b.contests ? sql`${`{${b.contests.join(',')}}`}::text[]` : sql`null`},
+    ai_monthly_limit_brl = ${b.aiMonthlyLimitBrl}, notes = ${b.notes ?? null}, updated_at = now() where email = ${email} returning email`);
+  if (!r.rows.length) throw notFound('Usuário não encontrado');
+  invalidateAccess(email);
+  return c.json({ ok: true });
+});
+
+/** Suspende/reativa: bloqueia no app (user_access) e no Neon Auth (ban), encerrando as sessões. */
+admin.post('/users/:email/status', async (c) => {
+  const email = decodeURIComponent(c.req.param('email')).toLowerCase();
+  const { active } = z.object({ active: z.boolean() }).parse(await c.req.json());
+  const db = c.get('db');
+  const row = (await db.execute(sql`select coalesce(a.auth_user_id, u.id) auth_id from user_access a left join users u on u.email = a.email where a.email = ${email}`)).rows[0] as { auth_id: string | null } | undefined;
+  if (!row) throw notFound('Usuário não encontrado');
+  if (row.auth_id) await authAdmin(c, active ? 'unban-user' : 'ban-user', active ? { userId: row.auth_id } : { userId: row.auth_id, banReason: 'Acesso suspenso pelo administrador' });
+  await db.execute(sql`update user_access set status = ${active ? 'active' : 'disabled'}, updated_at = now() where email = ${email}`);
+  await db.execute(sql`insert into audit_logs (user_id, action, entity, data) values (${c.get('user').id}, ${active ? 'user_enabled' : 'user_disabled'}, 'user_access', ${JSON.stringify({ email })}::jsonb)`);
+  invalidateAccess(email);
+  return c.json({ ok: true });
+});
+
+admin.post('/users/:email/password', async (c) => {
+  const email = decodeURIComponent(c.req.param('email')).toLowerCase();
+  const { password } = z.object({ password: z.string().min(8).max(72) }).parse(await c.req.json());
+  const row = (await c.get('db').execute(sql`select coalesce(a.auth_user_id, u.id) auth_id from user_access a left join users u on u.email = a.email where a.email = ${email}`)).rows[0] as { auth_id: string | null } | undefined;
+  if (!row?.auth_id) throw notFound('Conta de login não encontrada para esse e-mail');
+  await authAdmin(c, 'set-user-password', { userId: row.auth_id, newPassword: password });
+  return c.json({ ok: true });
 });

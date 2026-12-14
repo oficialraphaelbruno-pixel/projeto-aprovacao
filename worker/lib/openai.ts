@@ -20,7 +20,16 @@ function maxCost(cfg: AiConfig, model: string, inputChars: number, maxOut: numbe
   return costBrl(cfg, model, Math.ceil(inputChars / 3.2), 0, maxOut).brl * 1.15 + 0.0005;
 }
 
-export interface CallCtx { db: Db; apiKey?: string; userId: string | null; feature: string; contestId?: number }
+export interface CallCtx { db: Db; apiKey?: string; userId: string | null; feature: string; contestId?: number; aiLimitBrl?: number | null }
+
+/** Teto mensal de IA por usuário (convidados/clientes). O titular não tem teto individual — só o orçamento geral. */
+export async function assertUserQuota(ctx: CallCtx) {
+  if (ctx.aiLimitBrl == null || !ctx.userId) return;
+  const r = await ctx.db.execute(sql`select coalesce(sum(cost_brl), 0) spent from ai_usage_logs
+    where user_id = ${ctx.userId} and created_at >= date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'`);
+  const spent = Number((r.rows[0] as { spent: string }).spent);
+  if (spent >= ctx.aiLimitBrl) throw new HttpError(429, `Você atingiu o limite mensal de IA da sua conta (R$ ${ctx.aiLimitBrl.toFixed(2).replace('.', ',')}). Os recursos sem IA continuam funcionando.`, 'ai_user_quota');
+}
 
 
 /* ───────── Modelos: erro detalhado e troca automática quando o modelo configurado não existe na conta ───────── */
@@ -105,6 +114,7 @@ const errText = (e: unknown) => (e instanceof UpstreamHttpError ? `${e.upstream.
 /** Chamada não-streaming com structured output (JSON Schema estrito). */
 export async function structured<T>(ctx: CallCtx, opts: { model?: 'chat' | 'cheap'; instructions: string; input: string; schemaName: string; schema: Record<string, unknown>; maxOutputTokens?: number }): Promise<{ data: T; model: string }> {
   const apiKey = key(ctx.apiKey);
+  await assertUserQuota(ctx);
   const cfg = await getAiConfig(ctx.db);
   const tier = opts.model === 'chat' ? 'chat' : 'cheap';
   let model = tier === 'chat' ? cfg.chatModel : cfg.cheapModel;
@@ -161,6 +171,7 @@ export interface StreamTurnResult { outputItems: InputItem[]; text: string; func
 /** Uma rodada de streaming da Responses API; repassa deltas de texto via onDelta. */
 export async function streamTurn(ctx: CallCtx, opts: { instructions: string; input: InputItem[]; tools: FunctionTool[]; onDelta: (t: string) => void | Promise<void>; maxOutputTokens?: number }): Promise<StreamTurnResult> {
   const apiKey = key(ctx.apiKey);
+  await assertUserQuota(ctx);
   const cfg = await getAiConfig(ctx.db);
   let model = cfg.chatModel;
   const maxOut = opts.maxOutputTokens ?? cfg.maxOutputTokens;
@@ -217,6 +228,7 @@ const TRANSCRIBE_MODELS = ['gpt-4o-mini-transcribe', 'whisper-1'];
 const TRANSCRIBE_USD_PER_MIN = 0.003;
 export async function transcribe(ctx: CallCtx, audio: Blob, seconds: number, language = 'en'): Promise<{ text: string; model: string }> {
   const apiKey = key(ctx.apiKey);
+  await assertUserQuota(ctx);
   const cfg = await getAiConfig(ctx.db);
   const secs = Math.max(1, Math.min(60, seconds));
   const usd = (secs / 60) * TRANSCRIBE_USD_PER_MIN;

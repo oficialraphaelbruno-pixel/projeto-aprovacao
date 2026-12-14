@@ -16,7 +16,8 @@ const DB = process.env.TEST_DATABASE_URL;
 const run = DB ? describe : describe.skip;
 let app: typeof import('../worker/index').default;
 let token = ''; let token2 = '';
-const env = { DATABASE_URL: DB!, NEON_AUTH_URL: AUTH, ASSETS: {} as Fetcher };
+const env = { DATABASE_URL: DB!, NEON_AUTH_URL: AUTH, ASSETS: {} as Fetcher, ADMIN_EMAILS: 'e2e@projeto-aprovacao.test', ALLOWED_EMAILS: 'other@projeto-aprovacao.test' };
+let sign: (sub: string, email: string) => Promise<string>;
 const waits: Promise<unknown>[] = [];
 const ctx = { waitUntil: (p: Promise<unknown>) => { waits.push(p); }, passThroughOnException() {}, props: {} } as unknown as ExecutionContext;
 const call2 = <T = Record<string, unknown>>(m: string, p: string, b?: unknown) => call<T>(m, p, b);
@@ -31,7 +32,7 @@ run('API (integração com Neon dev)', () => {
     const { publicKey, privateKey } = await generateKeyPair('EdDSA', { crv: 'Ed25519' });
     const jwk = { ...(await exportJWK(publicKey)), kid: 'test', alg: 'EdDSA' };
     jwks = createLocalJWKSet({ keys: [jwk] });
-    const sign = (sub: string, email: string) => new SignJWT({ email, name: 'Teste' }).setProtectedHeader({ alg: 'EdDSA', kid: 'test' }).setSubject(sub).setIssuer('https://auth.test.local').setAudience('https://auth.test.local').setIssuedAt().setExpirationTime('10m').sign(privateKey);
+    sign = (sub: string, email: string) => new SignJWT({ email, name: 'Teste' }).setProtectedHeader({ alg: 'EdDSA', kid: 'test' }).setSubject(sub).setIssuer('https://auth.test.local').setAudience('https://auth.test.local').setIssuedAt().setExpirationTime('10m').sign(privateKey);
     token = await sign('test-user-e2e', 'e2e@projeto-aprovacao.test');
     token2 = await sign('test-user-other', 'other@projeto-aprovacao.test');
     app = (await import('../worker/index')).default;
@@ -231,6 +232,49 @@ run('API (integração com Neon dev)', () => {
       expect((await call<unknown[]>('GET', '/ai/writing')).json.length).toBe(0);
       expect(urls.some((u) => u.endsWith('/audio/transcriptions'))).toBe(true);
     } finally { globalThis.fetch = realFetch; }
+  });
+  it('convidados: só entram com convite, veem apenas as áreas liberadas e respeitam o teto de IA', async () => {
+    const { neon } = await import('@neondatabase/serverless'); const q = neon(DB!);
+    const guest = await sign('test-user-guest', 'guest@projeto-aprovacao.test');
+    await q`delete from user_access where email = 'guest@projeto-aprovacao.test'`;
+    expect((await call('GET', '/me', undefined, guest)).status).toBe(403);
+    await q`insert into user_access (email, name, contests, ai_monthly_limit_brl) values ('guest@projeto-aprovacao.test', 'Convidada', '{ingles}', 0)`;
+    await new Promise((r) => setTimeout(r, 10));
+    const { invalidateAccess } = await import('../worker/lib/auth'); invalidateAccess();
+    const cs = await call<Array<{ slug: string }>>('GET', '/contests', undefined, guest); expect(cs.json.map((x) => x.slug)).toEqual(['ingles']);
+    const subj = await call<Array<{ slug: string }>>('GET', '/subjects', undefined, guest, 'banco-do-brasil');
+    expect(subj.json.every((x) => x.slug.startsWith('en-'))).toBe(true);
+    expect((await call('PUT', '/me/contest', { slug: 'banco-do-brasil' }, guest)).status).toBe(404);
+    expect((await call('GET', '/admin/users', undefined, guest)).status).toBe(403);
+    const ai = await app.fetch(new Request('http://localhost/api/ai/writing', { method: 'POST', headers: { authorization: `Bearer ${guest}`, 'content-type': 'application/json', origin: 'http://localhost' }, body: JSON.stringify({ prompt: 'Introduce yourself', text: 'My name is Ana and I live in Brazil.' }) }), { ...env, OPENAI_API_KEY: 'sk-test' }, ctx);
+    expect(ai.status).toBe(429); expect(((await ai.json()) as { code: string }).code).toBe('ai_user_quota');
+    await q`update user_access set status = 'disabled' where email = 'guest@projeto-aprovacao.test'`; invalidateAccess();
+    expect((await call('GET', '/me', undefined, guest)).status).toBe(403);
+    await q`delete from user_access where email = 'guest@projeto-aprovacao.test'`;
+  });
+  it('admin cria convite pelo plugin Admin do Neon Auth (simulado)', async () => {
+    const realFetch = globalThis.fetch; const calls: Array<{ url: string; cookie: string | null }> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.startsWith(AUTH)) return realFetch(input, init);
+      calls.push({ url, cookie: new Headers(init?.headers).get('cookie') });
+      return Response.json({ user: { id: 'auth-new-user-1' } });
+    }) as typeof fetch;
+    try {
+      const res = await app.fetch(new Request('http://localhost/api/admin/users', { method: 'POST', headers: { authorization: `Bearer ${token}`, cookie: 'session=abc', 'content-type': 'application/json', origin: 'http://localhost' },
+        body: JSON.stringify({ email: 'Cunhada@Projeto-Aprovacao.test', password: 'senha-temp-123', name: 'Cunhada', contests: ['ingles'], aiMonthlyLimitBrl: 5 }) }), env, ctx);
+      expect(res.status).toBe(201);
+      expect(calls[0].url).toBe(`${AUTH}/admin/create-user`); expect(calls[0].cookie).toBe('session=abc');
+      const list = await call<Array<{ email: string; contests: string[]; ai_monthly_limit_brl: string }>>('GET', '/admin/users');
+      const row = list.json.find((x) => x.email === 'cunhada@projeto-aprovacao.test')!;
+      expect(row.contests).toEqual(['ingles']); expect(Number(row.ai_monthly_limit_brl)).toBe(5);
+      const st = await app.fetch(new Request('http://localhost/api/admin/users/cunhada%40projeto-aprovacao.test/status', { method: 'POST', headers: { authorization: `Bearer ${token}`, cookie: 'session=abc', 'content-type': 'application/json', origin: 'http://localhost' }, body: JSON.stringify({ active: false }) }), env, ctx);
+      expect(st.status).toBe(200);
+      expect(calls.at(-1)!.url).toBe(`${AUTH}/admin/ban-user`);
+    } finally {
+      globalThis.fetch = realFetch;
+      const { neon } = await import('@neondatabase/serverless'); await neon(DB!)`delete from user_access where email = 'cunhada@projeto-aprovacao.test'`;
+    }
   });
   it('concursos isolados: Bancário e Prefeitura não se misturam', async () => {
     const SL = 'prefeitura-santa-luzia';
