@@ -55,11 +55,36 @@ export const userAccess = pgTable('user_access', {
   authUserId: text('auth_user_id'),
   contests: text('contests').array(),
   aiMonthlyLimitBrl: numeric('ai_monthly_limit_brl', { precision: 10, scale: 2 }),
+  features: text('features').array(), // recursos extras liberados (ex.: 'voice' = conversa por voz com IA)
   status: text('status').notNull().default('active'), // active | disabled
   notes: text('notes'),
   createdAt: createdAt(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });
+
+/** Teste de nivelamento por área de idioma (correção algorítmica no servidor). */
+export const placementResults = pgTable('placement_results', {
+  id: serial('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  contestId: integer('contest_id').notNull().references(() => contests.id, { onDelete: 'cascade' }),
+  level: text('level').notNull(),
+  correct: integer('correct').notNull(),
+  total: integer('total').notNull(),
+  detail: jsonb('detail').notNull(),
+  createdAt: createdAt(),
+}, (t) => [index('placement_user_idx').on(t.userId, t.contestId, t.createdAt)]);
+
+/** Conversa por voz com IA (role-play). Turnos e feedback ficam salvos; o áudio não é guardado. */
+export const voiceSessions = pgTable('voice_sessions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  contestId: integer('contest_id').notNull().references(() => contests.id, { onDelete: 'cascade' }),
+  scenario: text('scenario').notNull(),
+  turns: jsonb('turns').notNull().default([]),
+  feedback: jsonb('feedback'),
+  createdAt: createdAt(),
+  endedAt: ts('ended_at'),
+}, (t) => [index('voice_sessions_user_idx').on(t.userId, t.contestId, t.createdAt)]);
 
 export const profiles = pgTable('profiles', {
   userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),

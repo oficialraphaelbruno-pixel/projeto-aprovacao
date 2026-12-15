@@ -71,7 +71,7 @@ export function useChat(initialConversation?: string | null) {
 }
 
 export function ChatThread({ chat, compact }: { chat: ReturnType<typeof useChat>; compact?: boolean }) {
-  const { active } = useContest(); const sugg = active?.kind === 'prefeitura' ? SL_SUGGESTIONS : active?.kind === 'idioma' ? EN_SUGGESTIONS : SUGGESTIONS;
+  const { active } = useContest(); const sugg = active?.kind === 'prefeitura' ? SL_SUGGESTIONS : active?.kind === 'idioma' ? ((active.info?.chatSuggestions as string[] | undefined) ?? EN_SUGGESTIONS) : SUGGESTIONS;
   const [text, setText] = useState('');
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [chat.messages]);

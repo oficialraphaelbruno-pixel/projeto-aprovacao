@@ -15,6 +15,7 @@ import { todayBR } from './lib/dates';
 import { core } from './routes/core';
 import { learning } from './routes/learning';
 import { activity } from './routes/activity';
+import { language } from './routes/language';
 import { ai } from './routes/ai';
 import { admin } from './routes/admin';
 
@@ -52,6 +53,7 @@ app.use('*', withContest);
 app.route('/', core);
 app.route('/', learning);
 app.route('/', activity);
+app.route('/', language);
 app.route('/ai', ai);
 app.route('/admin', admin);
 

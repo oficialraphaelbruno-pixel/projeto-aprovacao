@@ -5,22 +5,31 @@
  */
 export const ttsSupported = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
 
-let voiceCache: SpeechSynthesisVoice | null = null;
-function englishVoice(): SpeechSynthesisVoice | null {
-  if (voiceCache) return voiceCache;
-  const voices = window.speechSynthesis.getVoices();
-  voiceCache = voices.find((v) => v.lang === 'en-US' && /google|natural|samantha|aria|jenny/i.test(v.name)) ?? voices.find((v) => v.lang === 'en-US') ?? voices.find((v) => v.lang.startsWith('en')) ?? null;
-  return voiceCache;
+/** Idioma atual (definido pela área ativa). */
+let currentLang = 'en-US';
+export const setSpeechLang = (code: string) => { if (code !== currentLang) { currentLang = code; voiceCache.clear(); } };
+export const getSpeechLang = () => currentLang;
+
+const voiceCache = new Map<string, SpeechSynthesisVoice | null>();
+function voiceFor(lang: string): SpeechSynthesisVoice | null {
+  if (voiceCache.has(lang)) return voiceCache.get(lang)!;
+  const voices = window.speechSynthesis.getVoices(); const base = lang.split('-')[0];
+  const v = voices.find((x) => x.lang === lang && /google|natural|samantha|aria|jenny|sun-hi|yuna|heami/i.test(x.name)) ?? voices.find((x) => x.lang === lang) ?? voices.find((x) => x.lang.replace('_', '-').startsWith(base)) ?? null;
+  if (voices.length) voiceCache.set(lang, v);
+  return v;
 }
-if (ttsSupported()) window.speechSynthesis.onvoiceschanged = () => { voiceCache = null; };
+if (ttsSupported()) window.speechSynthesis.onvoiceschanged = () => { voiceCache.clear(); };
+/** Há voz instalada para o idioma? (no Windows/Android pode faltar o pacote de voz do coreano, por exemplo) */
+export const hasVoiceFor = (lang = currentLang) => ttsSupported() && Boolean(voiceFor(lang));
 
 export function speak(text: string, opts: { rate?: number; lang?: string } = {}): Promise<void> {
   return new Promise((resolve) => {
     if (!ttsSupported()) return resolve();
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = opts.lang ?? 'en-US'; u.rate = opts.rate ?? 0.9;
-    const v = englishVoice(); if (v) u.voice = v;
+    const lang = opts.lang ?? currentLang;
+    u.lang = lang; u.rate = opts.rate ?? 0.9;
+    const v = voiceFor(lang); if (v) u.voice = v;
     u.onend = () => resolve(); u.onerror = () => resolve();
     window.speechSynthesis.speak(u);
   });

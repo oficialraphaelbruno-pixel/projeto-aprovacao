@@ -11,13 +11,13 @@ let jwksUrl = '';
 const knownUsers = new Map<string, AuthUser>(); // cache por isolate (evita upsert a cada request)
 
 /* ───────── Acesso de convidados (tabela user_access), com cache curto por isolate ───────── */
-type AccessRow = { status: string; contests: string[] | null; ai_monthly_limit_brl: string | null };
+type AccessRow = { status: string; contests: string[] | null; ai_monthly_limit_brl: string | null; features: string[] | null };
 const accessCache = new Map<string, { at: number; row: AccessRow | null }>();
 export const invalidateAccess = (email?: string) => { if (email) accessCache.delete(email.toLowerCase()); else accessCache.clear(); };
 async function loadAccess(db: Db, email: string): Promise<AccessRow | null> {
   const hit = accessCache.get(email);
   if (hit && Date.now() - hit.at < 60_000) return hit.row;
-  const r = await db.execute(sql`select status, contests, ai_monthly_limit_brl from user_access where email = ${email}`);
+  const r = await db.execute(sql`select status, contests, ai_monthly_limit_brl, features from user_access where email = ${email}`);
   const row = (r.rows[0] as AccessRow | undefined) ?? null;
   accessCache.set(email, { at: Date.now(), row });
   return row;
@@ -53,12 +53,12 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   // Sem ADMIN_EMAILS configurado (desenvolvimento local), qualquer conta autenticada é tratada como titular.
   const owners = list(c.env.ADMIN_EMAILS);
   const isOwner = owners.length === 0 || owners.includes(claims.email);
-  let access: Access = { contests: null, aiLimitBrl: null };
+  let access: Access = { contests: null, aiLimitBrl: null, features: 'all' };
   if (!isOwner) {
     const row = await loadAccess(db0, claims.email);
     if (row) {
       if (row.status !== 'active') throw new HttpError(403, 'Seu acesso está suspenso. Fale com o administrador.', 'forbidden');
-      access = { contests: row.contests?.length ? row.contests : null, aiLimitBrl: row.ai_monthly_limit_brl == null ? null : Number(row.ai_monthly_limit_brl) };
+      access = { contests: row.contests?.length ? row.contests : null, aiLimitBrl: row.ai_monthly_limit_brl == null ? null : Number(row.ai_monthly_limit_brl), features: row.features ?? [] };
     } else if (!list(c.env.ALLOWED_EMAILS).includes(claims.email)) {
       throw new HttpError(403, 'Acesso restrito. Peça um convite ao administrador da plataforma.', 'forbidden');
     }
@@ -89,3 +89,6 @@ export const requireAdmin = createMiddleware<AppEnv>(async (c, next) => {
   if (c.get('user')?.role !== 'admin') throw new HttpError(403, 'Apenas administradores.', 'forbidden');
   await next();
 });
+
+/** Recursos extras (pagos ou em teste) liberados por usuário. O titular tem todos. */
+export const hasFeature = (access: Access | undefined, feature: string) => !access || access.features === 'all' || access.features.includes(feature);

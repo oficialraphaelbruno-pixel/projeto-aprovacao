@@ -221,10 +221,11 @@ const accessSchema = z.object({
   contests: z.array(z.string().min(2).max(80)).max(20).nullable(),
   aiMonthlyLimitBrl: z.number().min(0).max(1000).nullable(),
   notes: z.string().max(500).nullable().optional(),
+  features: z.array(z.enum(['voice'])).max(10).optional(),
 });
 
 admin.get('/users', async (c) => {
-  const r = await c.get('db').execute(sql`select a.email, a.name, a.contests, a.ai_monthly_limit_brl, a.status, a.notes, a.created_at, u.id user_id, u.last_seen_at,
+  const r = await c.get('db').execute(sql`select a.email, a.name, a.contests, a.ai_monthly_limit_brl, a.features, a.status, a.notes, a.created_at, u.id user_id, u.last_seen_at,
       (select coalesce(sum(l.cost_brl), 0) from ai_usage_logs l where l.user_id = u.id and l.created_at >= date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo') ai_spent_month,
       (select coalesce(sum(s.minutes), 0) from study_statistics s where s.user_id = u.id and s.day > current_date - 30) minutes_30d,
       (select xp_total from user_levels lv where lv.user_id = u.id) xp
@@ -237,9 +238,9 @@ admin.post('/users', async (c) => {
   const db = c.get('db');
   if ((c.env.ADMIN_EMAILS ?? '').toLowerCase().split(',').map((x) => x.trim()).includes(b.email)) throw badRequest('Esse e-mail já é o titular da plataforma.');
   const created = await authAdmin(c, 'create-user', { email: b.email, password: b.password, name: b.name, role: 'user' }) as { user?: { id?: string } };
-  await db.execute(sql`insert into user_access (email, name, auth_user_id, contests, ai_monthly_limit_brl, status, notes)
-    values (${b.email}, ${b.name}, ${created.user?.id ?? null}, ${b.contests ? sql`${`{${b.contests.join(',')}}`}::text[]` : sql`null`}, ${b.aiMonthlyLimitBrl}, 'active', ${b.notes ?? null})
-    on conflict (email) do update set name = excluded.name, auth_user_id = excluded.auth_user_id, contests = excluded.contests, ai_monthly_limit_brl = excluded.ai_monthly_limit_brl, status = 'active', updated_at = now()`);
+  await db.execute(sql`insert into user_access (email, name, auth_user_id, contests, ai_monthly_limit_brl, features, status, notes)
+    values (${b.email}, ${b.name}, ${created.user?.id ?? null}, ${b.contests ? sql`${`{${b.contests.join(',')}}`}::text[]` : sql`null`}, ${b.aiMonthlyLimitBrl}, ${`{${(b.features ?? []).join(',')}}`}::text[], 'active', ${b.notes ?? null})
+    on conflict (email) do update set name = excluded.name, auth_user_id = excluded.auth_user_id, contests = excluded.contests, ai_monthly_limit_brl = excluded.ai_monthly_limit_brl, features = excluded.features, status = 'active', updated_at = now()`);
   await db.execute(sql`insert into audit_logs (user_id, action, entity, data) values (${c.get('user').id}, 'user_invited', 'user_access', ${JSON.stringify({ email: b.email, contests: b.contests })}::jsonb)`);
   invalidateAccess(b.email);
   return c.json({ ok: true, email: b.email }, 201);
@@ -249,7 +250,7 @@ admin.put('/users/:email', async (c) => {
   const email = decodeURIComponent(c.req.param('email')).toLowerCase();
   const b = accessSchema.parse(await c.req.json());
   const r = await c.get('db').execute(sql`update user_access set name = ${b.name}, contests = ${b.contests ? sql`${`{${b.contests.join(',')}}`}::text[]` : sql`null`},
-    ai_monthly_limit_brl = ${b.aiMonthlyLimitBrl}, notes = ${b.notes ?? null}, updated_at = now() where email = ${email} returning email`);
+    ai_monthly_limit_brl = ${b.aiMonthlyLimitBrl}, notes = ${b.notes ?? null}, features = ${b.features ? sql`${`{${b.features.join(',')}}`}::text[]` : sql`features`}, updated_at = now() where email = ${email} returning email`);
   if (!r.rows.length) throw notFound('Usuário não encontrado');
   invalidateAccess(email);
   return c.json({ ok: true });
@@ -275,5 +276,14 @@ admin.post('/users/:email/password', async (c) => {
   const row = (await c.get('db').execute(sql`select coalesce(a.auth_user_id, u.id) auth_id from user_access a left join users u on u.email = a.email where a.email = ${email}`)).rows[0] as { auth_id: string | null } | undefined;
   if (!row?.auth_id) throw notFound('Conta de login não encontrada para esse e-mail');
   await authAdmin(c, 'set-user-password', { userId: row.auth_id, newPassword: password });
+  return c.json({ ok: true });
+});
+
+/** Preço e link de pagamento da conversa por voz (exibidos para quem ainda não tem o recurso). */
+admin.get('/billing/voice', async (c) => c.json(((await c.get('db').execute(sql`select value from system_settings where key = 'billing.voice'`)).rows[0] as { value: unknown } | undefined)?.value ?? { price: 19.9, paymentUrl: null, note: null }));
+admin.put('/billing/voice', async (c) => {
+  const b = z.object({ price: z.number().min(0).max(10000), paymentUrl: z.string().url().max(500).refine((u) => u.startsWith('https://'), 'Use um link https').nullable(), note: z.string().max(300).nullable().optional() }).parse(await c.req.json());
+  await c.get('db').execute(sql`insert into system_settings (key, value) values ('billing.voice', ${JSON.stringify({ price: b.price, paymentUrl: b.paymentUrl, note: b.note ?? null })}::jsonb)
+    on conflict (key) do update set value = excluded.value, updated_at = now()`);
   return c.json({ ok: true });
 });

@@ -12,3 +12,10 @@ export function setActiveContestLocal(slug: string | null) {
   if (slug) document.documentElement.dataset.contest = slug; else delete document.documentElement.dataset.contest;
 }
 if (active) document.documentElement.dataset.contest = active;
+
+/** Idioma de uma área de idiomas: código BCP-47 (voz/transcrição), código curto (atributo lang) e nome em português. */
+export interface LangInfo { code: string; html: string; name: string }
+export function langOf(c: ContestInfo | null | undefined): LangInfo {
+  const code = String(c?.info?.lang ?? 'en-US');
+  return { code, html: code.split('-')[0], name: String(c?.info?.langName ?? c?.shortName?.toLowerCase() ?? 'inglês') };
+}

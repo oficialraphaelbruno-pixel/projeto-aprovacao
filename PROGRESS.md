@@ -71,3 +71,9 @@ Analytics + Índice de preparação ✅ · Raio-X da banca ✅ (aguarda questõe
 - Painel: progresso = 40% lições + 30% acerto nos exercícios + 15% retenção + 15% constância; recomendações próprias ✅
 - Inglês: unidade “Esportes e futebol” (5 lições: vocabulário, placares/estatísticas, regras, narração, outros esportes) e lição “Como ler números”; Números em Inglês agora inclui ordinais, anos e placares ✅
 - Inglês: unidades “Finanças e investimentos” (5 lições) e “Gírias e inglês das ruas” (6 lições: fala rápida, gírias do dia a dia, internet/séries, rua/ação/dinheiro, linguagem forte para reconhecer, expressões idiomáticas) ✅
+
+## Fase 10 — Multiusuário, Coreano, nivelamento e conversa por voz
+- Usuários convidados (painel “Usuários e acessos”): áreas por pessoa, teto de IA por mês, suspensão, nova senha, recursos extras ✅
+- Coreano (6 unidades, 23 lições com Hangul + romanização + áudio): Hangul, fundamentos, gramática, vocabulário/compras, K-dramas/K-pop/filmes, gírias; Números em Coreano (sino-coreano × nativo) ✅
+- Teste de nivelamento (inglês 20 itens A1–B2, coreano 15 itens A1–B1), correção algorítmica, trilha da próxima lição pelo nível ✅
+- Conversa por voz com IA (role-play com cenas, correção gentil a cada fala, feedback final) — recurso pago por usuário ✅

@@ -82,8 +82,9 @@ const CONTRACTIONS: Record<string, string> = {
 const NUM: Record<string, string> = { '0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine', '10': 'ten', '30': 'thirty' };
 /** Normaliza para comparar: minúsculas, sem pontuação, contrações expandidas, números simples por extenso. */
 export function normalizeWords(s: string): string[] {
-  return s.toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean)
-    .flatMap((w) => (CONTRACTIONS[w] ?? NUM[w] ?? w.replace(/'/g, '')).split(' '));
+  return s.toLowerCase().replace(/[’`]/g, "'").replace(/[^\p{L}\p{N}' ]+/gu, ' ').split(/\s+/).filter(Boolean)
+    // Coreano: compara sílaba por sílaba (a transcrição varia muito o espaçamento entre palavras)
+    .flatMap((w) => (/\p{Script=Hangul}/u.test(w) ? [...w.replace(/'/g, '')] : (CONTRACTIONS[w] ?? NUM[w] ?? w.replace(/'/g, '')).split(' ')));
 }
 
 /** Alinhamento por LCS: marca quais palavras da frase-alvo foram ditas/escritas. */

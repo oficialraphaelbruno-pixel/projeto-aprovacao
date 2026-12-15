@@ -91,7 +91,8 @@ activity.get('/games', async (c) => {
       when 'memoria-bancaria' then (select count(*) from financial_glossary x where x.contest_id = ${cid} and (x.acronym is not null or ${idioma}))
       when 'conecte-os-conceitos' then (select count(*) from financial_glossary x where x.contest_id = ${cid})
       when 'desafio-do-mercado' then ${idioma ? 0 : 1}
-      when 'numeros-em-ingles' then ${idioma ? 1 : 0}
+      when 'numeros-em-ingles' then ${c.get('contest').slug === 'ingles' ? 1 : 0}
+      when 'numeros-em-coreano' then ${c.get('contest').slug === 'coreano' ? 1 : 0}
       when 'fale-a-frase' then (select count(*) from game_questions q where q.game_slug = 'frase-en' and q.contest_id = ${cid})
       when 'monte-a-frase' then (select count(*) from game_questions q where q.game_slug = 'frase-en' and q.contest_id = ${cid})
       when 'ouca-e-escreva' then (select count(*) from game_questions q where q.game_slug = 'frase-en' and q.contest_id = ${cid})
@@ -118,7 +119,7 @@ activity.get('/games/:slug/content', async (c) => {
     const items = [...gq.rows, ...qq.rows.map((q) => { const r = q as { options: string[]; answer: string }; return { ...r, answer: r.options.find((o) => o.startsWith(r.answer + ')')) ?? r.answer }; })];
     return c.json({ kind: 'quiz', items: slug === 'escada-da-aprovacao' ? items.sort((a, b) => Number((a as { difficulty: number }).difficulty) - Number((b as { difficulty: number }).difficulty)) : items.sort(() => Math.random() - 0.5) });
   }
-  if (slug === 'desafio-do-mercado' || slug === 'numeros-em-ingles') return c.json({ kind: 'calc', items: [] }); // gerado proceduralmente no navegador
+  if (slug === 'desafio-do-mercado' || slug === 'numeros-em-ingles' || slug === 'numeros-em-coreano') return c.json({ kind: 'calc', items: [] }); // gerado proceduralmente no navegador
   if (slug === 'fale-a-frase' || slug === 'monte-a-frase' || slug === 'ouca-e-escreva') {
     const r = await db.execute(sql`select id, prompt, answer, options, explanation, difficulty from game_questions where game_slug = 'frase-en' and contest_id = ${cid} order by random() limit ${Math.min(n, 10)}`);
     if (!r.rows.length) throw notFound('Jogo sem conteúdo');

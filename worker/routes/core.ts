@@ -8,6 +8,7 @@ import { getPendingReviews, readinessIndex, getWeakTopics } from '../lib/service
 import { ensureMissions, xpForLevel } from '../lib/gamification';
 import { todayBR } from '../lib/dates';
 import { visibleContests } from '../lib/contest';
+import { blockMaxLevel, levelRank } from '../lib/placement';
 import { notFound } from '../lib/errors';
 
 export const core = new Hono<AppEnv>();
@@ -98,9 +99,10 @@ core.get('/dashboard', async (c) => {
         (select count(*) from questions where status = 'active' and ${qIn}) question_bank,
         (select count(*) from questions where status = 'active' and origin = 'official' and ${qIn}) official_questions,
         (select count(*) from study_materials where contest_id = ${cid}) materials,
-        (select row_to_json(x) from (select t.name, s.slug subject_slug, s.name subject from topics t join subjects s on s.id = t.subject_id
+        (select coalesce(json_agg(x), '[]'::json) from (select t.name, s.slug subject_slug, s.name subject, s.block from topics t join subjects s on s.id = t.subject_id
           left join user_progress up on up.topic_id = t.id and up.user_id = ${u.id}
-          where s.contest_id = ${cid} and t.lesson is not null and coalesce(up.status, 'not_started') not in ('reviewed', 'mastered') order by s.sort, t.sort limit 1) x) next_lesson`),
+          where s.contest_id = ${cid} and t.lesson is not null and coalesce(up.status, 'not_started') not in ('reviewed', 'mastered') order by s.sort, t.sort limit 80) x) pending_lessons,
+        (select row_to_json(p) from (select level, correct, total, created_at from placement_results where user_id = ${u.id} and contest_id = ${cid} order by id desc limit 1) p) placement`),
     getPendingReviews(db, u.id, cid), readinessIndex(db, u.id, cid), getWeakTopics(db, u.id, cid, 3),
   ]);
   const m = main.rows[0] as Record<string, unknown> & { level: { xp_total: number; level: number } | null };
@@ -113,9 +115,14 @@ core.get('/dashboard', async (c) => {
   if (wt[0]) recs.push({ title: `Reforçar ${wt[0].topic}`, reason: `Acerto de ${Math.round(Number(wt[0].accuracy) * 100)}% em ${wt[0].subject}.`, link: `/questoes?disciplina=${wt[0].subject_slug}` });
   const np = weak.notPracticedSubjects as Array<{ subject: string; subject_slug: string }>;
   if (c.get('contest').kind === 'idioma') {
-    const nl = m.next_lesson as { name: string; subject: string; subject_slug: string } | null;
-    if (nl) recs.push({ title: `Lição: ${nl.name}`, reason: `Próxima lição de ${nl.subject}. Leia, ouça os exemplos e marque como revisada.`, link: `/trilhas/${nl.subject_slug}` });
+    const placement = m.placement as { level: string } | null;
+    const pend = (m.pending_lessons ?? []) as Array<{ name: string; subject: string; subject_slug: string; block: string | null }>;
+    // Trilha pelo nível: pula unidades abaixo do nível do teste (ex.: quem é A2 não precisa refazer as unidades só de A1)
+    const nl = pend.find((l) => !placement || levelRank(blockMaxLevel(l.block)) >= levelRank(placement.level)) ?? pend[0] ?? null;
+    if (!placement) recs.push({ title: 'Fazer o teste de nivelamento', reason: 'Em ~5 minutos descobrimos seu nível e ajustamos a trilha.', link: '/nivelamento' });
+    if (nl) recs.push({ title: `Lição: ${nl.name}`, reason: `Próxima lição de ${nl.subject}${placement ? ` (trilha do nível ${placement.level})` : ''}. Leia, ouça os exemplos e marque como concluída.`, link: `/trilhas/${nl.subject_slug}` });
     recs.push({ title: 'Treinar a fala: Fale a Frase', reason: 'Falar em voz alta fixa vocabulário e pronúncia.', link: '/arena/fale-a-frase' });
+    recs.push({ title: 'Conversa por voz com IA', reason: 'Role-play com correção no final: o treino mais próximo da fluência.', link: '/conversa' });
     recs.push({ title: 'Escrever um texto curto', reason: 'A IA corrige e explica cada erro.', link: '/escrita' });
   } else {
     if (np[0]) recs.push({ title: `Começar ${np[0].subject}`, reason: 'Disciplina de peso no edital ainda sem questões resolvidas.', link: `/trilhas/${np[0].subject_slug}` });
@@ -130,8 +137,8 @@ core.get('/quotes/today', async (c) => {
   const db = c.get('db');
   const offset = Number(c.req.query('offset') ?? 0) || 0;
   const kind = c.get('contest').kind;
-  const filter = kind === 'idioma' ? sql`and theme = 'idiomas'`
-    : sql`and theme not in (${WHY_THEME}, ${WHY_SERVIDOR_THEME}, 'idiomas') ${kind === 'bancario' ? sql`` : sql`and theme <> 'carreira bancária'`}`;
+  const filter = kind === 'idioma' ? sql`and theme in ('idiomas', ${`idioma:${c.get('contest').slug}`})`
+    : sql`and theme not in (${WHY_THEME}, ${WHY_SERVIDOR_THEME}, 'idiomas') and theme not like 'idioma:%' ${kind === 'bancario' ? sql`` : sql`and theme <> 'carreira bancária'`}`;
   const all = (await db.execute(sql`select id, text, theme from motivational_quotes where active ${filter} order by id`)).rows as Array<{ id: number; text: string; theme: string }>;
   if (!all.length) return c.json(null);
   const dayNumber = Math.floor(new Date(`${todayBR()}T00:00:00Z`).getTime() / 86_400_000);
@@ -144,7 +151,7 @@ core.get('/quotes/why', async (c) => {
   const offset = Number(c.req.query('offset') ?? 0) || 0;
   const servidor = c.get('contest').kind === 'prefeitura';
   const kind = c.get('contest').kind;
-  const themes = kind === 'idioma' ? sql`theme = 'idiomas'` : sql`(theme = ${WHY_THEME} ${servidor ? sql`or theme = ${WHY_SERVIDOR_THEME}` : sql``})`;
+  const themes = kind === 'idioma' ? sql`theme in ('idiomas', ${`idioma:${c.get('contest').slug}`})` : sql`(theme = ${WHY_THEME} ${servidor ? sql`or theme = ${WHY_SERVIDOR_THEME}` : sql``})`;
   const all = (await c.get('db').execute(sql`select id, text, theme from motivational_quotes where active and ${themes} order by id`)).rows as Array<{ id: number; text: string; theme: string }>;
   if (!all.length) return c.json(null);
   const dayNumber = Math.floor(new Date(`${todayBR()}T00:00:00Z`).getTime() / 86_400_000);

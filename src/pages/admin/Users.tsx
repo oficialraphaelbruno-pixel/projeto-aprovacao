@@ -6,8 +6,8 @@ import { Card, PageHeader, Button, Input, Field, Badge, Dialog, DialogContent, D
 import { useContest } from '@/hooks/useContest';
 import { brl, fmtDate } from '@/lib/utils';
 
-interface Row { email: string; name: string | null; contests: string[] | null; ai_monthly_limit_brl: string | null; status: string; notes: string | null; created_at: string; user_id: string | null; last_seen_at: string | null; ai_spent_month: string; minutes_30d: string; xp: number | null }
-type Form = { name: string; email: string; contests: string[]; all: boolean; limit: string; notes: string };
+interface Row { email: string; name: string | null; contests: string[] | null; ai_monthly_limit_brl: string | null; features: string[] | null; status: string; notes: string | null; created_at: string; user_id: string | null; last_seen_at: string | null; ai_spent_month: string; minutes_30d: string; xp: number | null }
+type Form = { name: string; email: string; contests: string[]; all: boolean; limit: string; notes: string; voice: boolean };
 
 /** Senha temporária legível (sem caracteres ambíguos). */
 function tempPassword() {
@@ -32,16 +32,19 @@ function AccessFields({ f, setF, editing }: { f: Form; setF: (f: Form) => void; 
     <Field label="Limite mensal de IA (R$)" hint="Protege seus créditos da OpenAI. Deixe vazio para sem limite individual (só o orçamento geral).">
       <Input inputMode="decimal" value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} placeholder="Ex.: 5" />
     </Field>
+    <Field label="Recursos extras">
+      <label className="flex items-center gap-2 rounded-xl border border-border p-3 text-sm"><input type="checkbox" checked={f.voice} onChange={(e) => setF({ ...f, voice: e.target.checked })} />Conversa por voz com IA <span className="text-xs text-muted">(recurso pago — libere após o pagamento)</span></label>
+    </Field>
     <Field label="Observações (opcional)"><Input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="Ex.: teste de coreano" /></Field>
   </div>;
 }
-const payload = (f: Form) => ({ name: f.name.trim(), contests: f.all ? null : f.contests, aiMonthlyLimitBrl: f.limit.trim() === '' ? null : Number(f.limit.replace(',', '.')), notes: f.notes || null });
+const payload = (f: Form) => ({ name: f.name.trim(), contests: f.all ? null : f.contests, aiMonthlyLimitBrl: f.limit.trim() === '' ? null : Number(f.limit.replace(',', '.')), notes: f.notes || null, features: f.voice ? ['voice'] : [] });
 
 /** Usuários convidados: contas de teste/clientes com áreas e teto de IA próprios. */
 export default function AdminUsers() {
   const qc = useQueryClient(); const { contests } = useContest();
   const q = useQuery({ queryKey: ['admin-users'], queryFn: () => api<Row[]>('/admin/users') });
-  const empty: Form = { name: '', email: '', contests: [], all: false, limit: '5', notes: '' };
+  const empty: Form = { name: '', email: '', contests: [], all: false, limit: '5', notes: '', voice: false };
   const [open, setOpen] = useState(false); const [f, setF] = useState<Form>(empty);
   const [created, setCreated] = useState<null | { email: string; password: string }>(null);
   const [edit, setEdit] = useState<null | (Form & { key: string })>(null);
@@ -87,7 +90,8 @@ export default function AdminUsers() {
             <div className="min-w-0 flex-1"><p className="font-bold">{u.name ?? u.email}</p><p className="truncate text-sm text-muted">{u.email}</p></div>
             <Badge variant={u.status === 'active' ? 'success' : 'muted'}>{u.status === 'active' ? 'Ativo' : 'Suspenso'}</Badge>
           </div>
-          <div className="mt-3 flex flex-wrap gap-1.5">{u.contests ? u.contests.map((s) => <Badge key={s} variant="muted">{name(s)}</Badge>) : <Badge>Todas as áreas</Badge>}</div>
+          <div className="mt-3 flex flex-wrap gap-1.5">{u.contests ? u.contests.map((s) => <Badge key={s} variant="muted">{name(s)}</Badge>) : <Badge>Todas as áreas</Badge>}
+            <Badge variant={u.features?.includes('voice') ? 'success' : 'muted'}>{u.features?.includes('voice') ? 'Conversa por voz liberada' : 'Conversa por voz bloqueada'}</Badge></div>
           <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
             <div><p className="text-muted">IA no mês</p><p className="font-semibold">{brl(spent)}{limit != null ? ` / ${brl(limit)}` : ''}</p></div>
             <div><p className="text-muted">Estudo (30 dias)</p><p className="font-semibold">{u.minutes_30d} min · {u.xp ?? 0} XP</p></div>
@@ -95,7 +99,7 @@ export default function AdminUsers() {
           </div>
           {u.notes && <p className="mt-2 text-xs text-muted">{u.notes}</p>}
           <div className="mt-3 flex flex-wrap gap-1">
-            <Button size="sm" variant="ghost" onClick={() => setEdit({ key: u.email, name: u.name ?? '', email: u.email, contests: u.contests ?? [], all: !u.contests, limit: limit == null ? '' : String(limit), notes: u.notes ?? '' })}><Pencil />Editar acesso</Button>
+            <Button size="sm" variant="ghost" onClick={() => setEdit({ key: u.email, name: u.name ?? '', email: u.email, contests: u.contests ?? [], all: !u.contests, limit: limit == null ? '' : String(limit), notes: u.notes ?? '', voice: !!u.features?.includes('voice') })}><Pencil />Editar acesso</Button>
             <Button size="sm" variant="ghost" loading={reset.isPending && reset.variables === u.email} onClick={() => reset.mutate(u.email)}><KeyRound />Nova senha</Button>
             {u.status === 'active'
               ? <Button size="sm" variant="ghost" onClick={() => { if (confirm(`Suspender o acesso de ${u.email}?`)) status.mutate({ email: u.email, active: false }); }}><Ban />Suspender</Button>
@@ -109,6 +113,26 @@ export default function AdminUsers() {
           <Button className="w-full" loading={save.isPending} disabled={edit.name.trim().length < 2 || (!edit.all && !edit.contests.length)} onClick={() => save.mutate(edit)}>Salvar</Button></div>}
       </DialogContent>
     </Dialog>
+    <BillingCard />
     <p className="mt-6 text-xs text-muted">Convidados não veem o painel administrativo nem os custos. Cada um tem progresso, XP, revisões e conversas próprios.</p>
   </div>;
+}
+
+/** Preço e link de pagamento do recurso “Conversa por voz” (mostrados a quem ainda não tem o recurso). */
+function BillingCard() {
+  const q = useQuery({ queryKey: ['billing-voice'], queryFn: () => api<{ price: number; paymentUrl: string | null; note: string | null }>('/admin/billing/voice') });
+  const [f, setF] = useState<null | { price: string; url: string; note: string }>(null);
+  const v = f ?? (q.data ? { price: String(q.data.price).replace('.', ','), url: q.data.paymentUrl ?? '', note: q.data.note ?? '' } : null);
+  const save = useMutation({ mutationFn: () => put('/admin/billing/voice', { price: Number(v!.price.replace(',', '.')), paymentUrl: v!.url.trim() || null, note: v!.note.trim() || null }), onSuccess: () => { setF(null); void q.refetch(); toast('Cobrança salva', { tone: 'success' }); }, onError: (e) => toast((e as Error).message, { tone: 'error' }) });
+  if (!v) return null;
+  return <Card className="mt-6 p-5">
+    <p className="font-bold">Recurso pago: Conversa por voz com IA</p>
+    <p className="mt-1 text-sm text-muted">Quem não tem o recurso vê o preço e o botão de pagamento. Depois de confirmar o pagamento, libere em “Editar acesso” → Recursos extras.</p>
+    <div className="mt-3 grid gap-3 sm:grid-cols-[140px_1fr]">
+      <Field label="Preço (R$)"><Input inputMode="decimal" value={v.price} onChange={(e) => setF({ ...v, price: e.target.value })} /></Field>
+      <Field label="Link de pagamento (BTG Empresas, Pix etc.)" hint="Gere o link de pagamento no app do BTG Empresas e cole aqui (https://…)."><Input value={v.url} onChange={(e) => setF({ ...v, url: e.target.value })} placeholder="https://" /></Field>
+    </div>
+    <Field label="Mensagem após o pagamento (opcional)"><Input value={v.note} onChange={(e) => setF({ ...v, note: e.target.value })} placeholder="Ex.: Envie o comprovante no WhatsApp para liberar em até 24h." /></Field>
+    <Button className="mt-3" loading={save.isPending} disabled={!f} onClick={() => save.mutate()}>Salvar</Button>
+  </Card>;
 }

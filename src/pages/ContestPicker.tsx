@@ -26,7 +26,7 @@ export default function ContestPicker() {
           <p className="mt-1 text-lg font-extrabold text-[#0b1660]">{isLang ? c.name : c.organization}</p>
           <p className="text-sm text-slate-600">{isLang ? 'Lições curtas, vocabulário, jogos, fala e escrita' : `${c.position}${c.board ? ` · ${c.board}` : ''}`}</p>
           {d != null && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700"><CalendarClock className="size-3.5" />Prova em {new Date(`${c.examDate}T12:00:00`).toLocaleDateString('pt-BR')} · {d > 0 ? `${d} dias` : 'hoje'}</p>}
-          <span className="mt-5 flex items-center gap-2 text-sm font-bold" style={{ color: c.theme.primary as string }}>{busy === c.slug ? <Spinner className="size-4" /> : <>{isLang ? 'Estudar inglês' : 'Estudar para este concurso'} <ArrowRight className="size-4 transition group-hover:translate-x-1" /></>}</span>
+          <span className="mt-5 flex items-center gap-2 text-sm font-bold" style={{ color: c.theme.primary as string }}>{busy === c.slug ? <Spinner className="size-4" /> : <>{isLang ? `Estudar ${c.shortName.toLowerCase()}` : 'Estudar para este concurso'} <ArrowRight className="size-4 transition group-hover:translate-x-1" /></>}</span>
         </button>; })}</div>
     </div>
   </div>;

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { numberToWords, makeNumberItems, compareWords, ordinalWords, ordinalShort, yearWords, scoreUK } from '../src/lib/english';
+import { sinoKorean, nativeKorean, makeKoreanNumberItems } from '../src/lib/korean';
+import { gradePlacement, placementBank, blockMaxLevel } from '../worker/lib/placement';
 import { pickModel, isReasoningModel } from '../worker/lib/openai';
 import { parseNewsRss, parseOfficialPage, decodeHtml, NEWS_CONFIG } from '../worker/lib/contest-news';
 import { review, preview, retrievability } from '../worker/lib/fsrs';
@@ -134,5 +136,30 @@ describe('inglês (algorítmico)', () => {
     expect(r.words.map((w) => w.ok)).toEqual([true, false, true, false, true]);
     expect(r.score).toBeLessThan(0.8);
     expect(compareWords('Let\'s take a break.', '').score).toBe(0);
+  });
+});
+
+describe('coreano e nivelamento (algorítmico)', () => {
+  it('números sino-coreanos e nativos', () => {
+    expect(sinoKorean(25).ko).toBe('이십오'); expect(sinoKorean(10).ko).toBe('십'); expect(sinoKorean(16).ko).toBe('십육');
+    expect(sinoKorean(5000).ko).toBe('오천'); expect(sinoKorean(10000).ko).toBe('만'); expect(sinoKorean(12000).ko).toBe('만이천'); expect(sinoKorean(0).ko).toBe('영');
+    expect(nativeKorean(3).ko).toBe('셋'); expect(nativeKorean(25).ko).toBe('스물다섯'); expect(nativeKorean(25, true).ko).toBe('스물다섯');
+    expect(nativeKorean(20, true).ko).toBe('스무'); expect(nativeKorean(21, true).ko).toBe('스물한'); expect(nativeKorean(1, true).ko).toBe('한'); expect(nativeKorean(4, true).ko).toBe('네');
+    const items = makeKoreanNumberItems(40);
+    expect(items.every((x) => x.options.length === 4 && x.options.includes(x.answer) && new Set(x.options).size === 4)).toBe(true);
+  });
+  it('fala em coreano é comparada sílaba por sílaba (espaços não importam)', () => {
+    expect(compareWords('만나서 반가워요.', '만나서반가워요').score).toBe(1);
+    expect(compareWords('감사합니다.', '감사함니다').score).toBeLessThan(1);
+  });
+  it('nivelamento: nível = último nível aprovado em sequência (≥ 60%)', () => {
+    const bank = placementBank('ingles')!; const ans = (levels: string[]) => Object.fromEntries(bank.filter((q) => levels.includes(q.level)).map((q) => [q.id, q.answer]));
+    expect(gradePlacement('ingles', {})!.level).toBe('Iniciante');
+    expect(gradePlacement('ingles', ans(['A1']))!.level).toBe('A1');
+    expect(gradePlacement('ingles', ans(['A1', 'A2']))!.level).toBe('A2');
+    expect(gradePlacement('ingles', ans(['A2', 'B1']))!.level).toBe('Iniciante');
+    expect(gradePlacement('ingles', ans(['A1', 'A2', 'B1', 'B2']))!.level).toBe('B2');
+    expect(blockMaxLevel('Nível A1–A2')).toBe('A2'); expect(gradePlacement('coreano', ans([]))!.total).toBe(15);
+    for (const slug of ['ingles', 'coreano']) for (const q of placementBank(slug)!) expect(new Set(q.options).size).toBe(4);
   });
 });

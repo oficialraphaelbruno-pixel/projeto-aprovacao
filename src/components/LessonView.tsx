@@ -5,6 +5,7 @@ import { Card, Badge, Button } from '@/components/ui';
 import type { Subject } from '@/hooks/useSubjects';
 import { speak, ttsSupported } from '@/lib/speech';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/hooks/useContest';
 
 type Topic = Subject['topics'][number];
 
@@ -16,6 +17,7 @@ export function SpeakButton({ text, className, label }: { text: string; classNam
 
 /** Lições curtas de idioma: explicação, pontos-chave, exemplos com áudio e dica. */
 export function LessonList({ topics, onStatus }: { topics: Topic[]; onStatus: (id: number, status: string) => void }) {
+  const L = useLanguage();
   const firstOpen = topics.find((t) => t.status !== 'reviewed' && t.status !== 'mastered')?.id ?? topics[0]?.id;
   const [open, setOpen] = useState<number | null>(firstOpen ?? null);
   return <div className="space-y-3">{topics.map((t, i) => {
@@ -34,7 +36,7 @@ export function LessonList({ topics, onStatus }: { topics: Topic[]; onStatus: (i
           <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Exemplos · toque no alto-falante para ouvir</p>
           <div className="divide-y divide-border rounded-xl border border-border">{l.examples.map((e) => <div key={e.en} className="flex items-center gap-2 px-3 py-2">
             <SpeakButton text={e.en} />
-            <div className="min-w-0"><p className="font-semibold" lang="en">{e.en}</p><p className="text-sm text-muted">{e.pt}</p></div>
+            <div className="min-w-0"><p className="font-semibold" lang={L.html}>{e.en}</p>{e.rom && <p className="text-xs italic text-primary/80">{e.rom}</p>}<p className="text-sm text-muted">{e.pt}</p></div>
           </div>)}</div>
         </div>
         {l.tip && <p className="flex gap-2 rounded-xl bg-amber-500/10 p-3 text-sm"><Lightbulb className="size-4 shrink-0 text-amber-600" />{l.tip}</p>}

@@ -14,6 +14,7 @@ import { useActivityFeedback, type ActivityResult } from '@/hooks/useActivityFee
 import { useContest } from '@/hooks/useContest';
 import { gameLabel } from '@/lib/games';
 import { SpeakGame, OrderGame, DictationGame, makeNumberItems, type PhraseItem } from '@/features/language/LanguageGames';
+import { makeKoreanNumberItems } from '@/lib/korean';
 
 type Result = { gameQuestionId?: number | null; refType?: 'glossary' | 'formula' | 'question' | 'game'; refId?: number; correct: boolean; timeMs?: number };
 interface QuizItem { id: number; prompt: string; answer: string; options: string[] | null; explanation: string | null; difficulty: number; src?: 'game' | 'question' }
@@ -24,7 +25,7 @@ const META: Record<string, { name: string; mechanic: 'quiz' | 'truefalse' | 'mem
   'quiz-relampago': { name: 'Quiz Relâmpago', mechanic: 'quiz', timer: 60 }, 'conecte-os-conceitos': { name: 'Conecte os Conceitos', mechanic: 'match' }, 'caca-a-pegadinha': { name: 'Caça à Pegadinha', mechanic: 'truefalse' },
   'simulador-de-agencia': { name: 'Simulador de Agência Bancária', mechanic: 'quiz' }, 'desafio-do-mercado': { name: 'Desafio do Mercado Financeiro', mechanic: 'calc', timer: 120 }, 'escada-da-aprovacao': { name: 'Escada da Aprovação', mechanic: 'ladder' },
   'fale-a-frase': { name: 'Fale a Frase', mechanic: 'speech' }, 'monte-a-frase': { name: 'Monte a Frase', mechanic: 'order' }, 'ouca-e-escreva': { name: 'Ouça e Escreva', mechanic: 'dictation' },
-  'numeros-em-ingles': { name: 'Números em Inglês', mechanic: 'numbers' },
+  'numeros-em-ingles': { name: 'Números em Inglês', mechanic: 'numbers' }, 'numeros-em-coreano': { name: 'Números em Coreano', mechanic: 'numbers' },
 };
 
 function useGameTimer(seconds: number | undefined, active: boolean, onEnd: () => void) {
@@ -189,7 +190,7 @@ export default function GamePlay() {
   const [round, setRound] = useState(0); const [summary, setSummary] = useState<{ score: number; correct: number; total: number; best?: number; xp?: number } | null>(null);
   const started = useRef(Date.now());
   const q = useQuery({ queryKey: ['game', slug, round, active?.slug], queryFn: () => api<{ kind: string; items: Array<QuizItem & PairItem> }>(`/games/${slug}/content?n=${slug === 'quiz-relampago' ? 30 : slug === 'escada-da-aprovacao' ? 20 : 12}`), enabled: !!meta && meta.mechanic !== 'numbers' && meta.mechanic !== 'calc', staleTime: 0, refetchOnWindowFocus: false });
-  const calcItems = useMemo(() => (slug === 'numeros-em-ingles' ? makeNumberItems(10) as QuizItem[] : Array.from({ length: 10 }, makeCalc)), [round, slug]);
+  const calcItems = useMemo(() => (slug === 'numeros-em-ingles' ? makeNumberItems(10) as QuizItem[] : slug === 'numeros-em-coreano' ? makeKoreanNumberItems(10) as QuizItem[] : Array.from({ length: 10 }, makeCalc)), [round, slug]);
   const save = useMutation({ mutationFn: (b: { score: number; correct: number; wrong: number; maxStreak: number; results: Result[] }) => post<{ best: number; xpGained: number; activity: ActivityResult }>(`/games/${slug}/sessions`, { ...b, durationSeconds: Math.max(1, Math.round((Date.now() - started.current) / 1000)) }),
     onSuccess: (r) => { feedback(r.activity, r.xpGained); setSummary((s) => s && { ...s, best: r.best, xp: r.xpGained }); } });
   const finish = (results: Result[], score: number, streak: number) => {

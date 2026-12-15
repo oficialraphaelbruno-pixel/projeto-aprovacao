@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, put } from '@/lib/api';
-import { type ContestInfo, getActiveContest, setActiveContestLocal } from '@/lib/contest';
+import { type ContestInfo, getActiveContest, setActiveContestLocal, langOf } from '@/lib/contest';
+import { setSpeechLang } from '@/lib/speech';
 import type { Me } from '@/components/AppLayout';
 
 interface Ctx { contests: ContestInfo[]; active: ContestInfo | null; ready: boolean; needsChoice: boolean; choose: (slug: string) => Promise<void> }
@@ -36,6 +37,7 @@ export function ContestProvider({ children }: { children: ReactNode }) {
   const serverChoice = (me.data?.profile as { active_contest?: string | null } | null | undefined)?.active_contest ?? null;
   const ready = contests.isSuccess && me.isSuccess;
   const active = list.find((c) => c.slug === slug) ?? null;
+  useEffect(() => { if (active?.kind === 'idioma') setSpeechLang(langOf(active).code); }, [active]);
   // Área salva que não está (mais) liberada para a conta → volta à escolha
   const needsChoice = ready && (pick || !active || (!serverChoice && !slug));
   // Conta com uma única área liberada: entra direto, sem tela de escolha
@@ -43,3 +45,6 @@ export function ContestProvider({ children }: { children: ReactNode }) {
   return <ContestCtx.Provider value={{ contests: list, active, ready, needsChoice: needsChoice && list.length !== 1, choose }}>{children}</ContestCtx.Provider>;
 }
 export const useContest = () => useContext(ContestCtx);
+
+/** Idioma da área ativa (voz, transcrição, atributo lang e textos). */
+export function useLanguage() { return langOf(useContext(ContestCtx).active); }

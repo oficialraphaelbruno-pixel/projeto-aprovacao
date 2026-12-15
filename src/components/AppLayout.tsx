@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { useTheme } from '@/hooks/useTheme';
 import { Logo } from './Logo';
 import { useContest } from '@/hooks/useContest';
-import { Landmark, Building2, Languages, Users } from 'lucide-react';
+import { Landmark, Building2, Languages, Users, GraduationCap, MessagesSquare } from 'lucide-react';
 import { PomodoroProvider } from '@/hooks/usePomodoro';
 import { MiniPomodoro } from '@/components/MiniPomodoro';
 import { PageLoader } from './ui';
@@ -28,6 +28,7 @@ const NAV: Array<{ group: string; items: Item[]; admin?: boolean }> = [
     { to: '/glossario', label: 'Glossário', icon: BookA, alt: { idioma: 'Vocabulário' } }, { to: '/formulas', label: 'Fórmulas e calculadoras', icon: Sigma, hide: EXAM_ONLY }, { to: '/atualidades', label: 'Atualidades', icon: Newspaper, hide: EXAM_ONLY },
   ] },
   { group: 'Praticar', items: [
+    { to: '/nivelamento', label: 'Teste de nivelamento', icon: GraduationCap, only: ['idioma'] }, { to: '/conversa', label: 'Conversa por voz (IA)', icon: MessagesSquare, only: ['idioma'] },
     { to: '/arena', label: 'Jogos e exercícios', icon: Gamepad2, only: ['idioma'] }, { to: '/escrita', label: 'Escrita com correção', icon: PenLine, only: ['idioma'] },
     { to: '/questoes', label: 'Banco de questões', icon: ListChecks, hide: EXAM_ONLY }, { to: '/provas-anteriores', label: 'Provas anteriores', icon: FileClock, hide: EXAM_ONLY }, { to: '/simulados', label: 'Simulados', icon: ClipboardList, hide: EXAM_ONLY },
     { to: '/caderno-de-erros', label: 'Caderno de erros', icon: NotebookPen, hide: EXAM_ONLY }, { to: '/redacao', label: 'Redação', icon: PenLine, hide: EXAM_ONLY },

@@ -1,18 +1,18 @@
 import { Link } from 'react-router';
-import { useContest } from '@/hooks/useContest';
+import { useContest, useLanguage } from '@/hooks/useContest';
 import { Route as RouteIcon, BookOpen, ListChecks } from 'lucide-react';
 import { useSubjects } from '@/hooks/useSubjects';
 import { Card, PageHeader, Progress, Badge, PageLoader, ErrorState } from '@/components/ui';
 
 export default function Tracks() {
-  const q = useSubjects(); const { active } = useContest();
+  const q = useSubjects(); const { active } = useContest(); const L = useLanguage();
   if (q.isLoading) return <PageLoader />;
   if (q.error) return <ErrorState error={q.error} retry={() => q.refetch()} />;
   const blocks = [...new Set(q.data!.map((s) => s.block))];
   const lang = active?.kind === 'idioma';
   const all = q.data!.flatMap((s) => s.topics); const allDone = all.filter((t) => t.status === 'reviewed' || t.status === 'mastered').length;
   return <div>
-    {lang ? <PageHeader icon={RouteIcon} title="Curso de inglês" description={`Lições curtas, com explicação, exemplos com áudio e dicas. ${allDone}/${all.length} lições concluídas.`} />
+    {lang ? <PageHeader icon={RouteIcon} title={`Curso de ${L.name}`} description={`Lições curtas, com explicação, exemplos com áudio e dicas. ${allDone}/${all.length} lições concluídas.`} />
       : <PageHeader icon={RouteIcon} title="Trilhas por disciplina" description={`Conteúdo programático do edital — ${active?.name ?? ''}, com seu progresso por tópico.`} />}
     {blocks.map((b) => <section key={b} className="mb-8">
       <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-muted">{b}</h2>

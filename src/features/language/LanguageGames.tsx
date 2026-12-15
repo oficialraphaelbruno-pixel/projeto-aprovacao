@@ -7,10 +7,11 @@ import { Mic, Square, Volume2, RotateCcw, Snail, Keyboard, Check } from 'lucide-
 import { Badge, Button, Card, Input, toast } from '@/components/ui';
 import { compareWords, normalizeWords, recordingSupported, speak, startRecording, ttsSupported } from '@/lib/speech';
 import { api } from '@/lib/api';
+import { useLanguage } from '@/hooks/useContest';
 import { cn, shuffle } from '@/lib/utils';
 export { makeNumberItems } from '@/lib/english';
 
-export interface PhraseItem { id: number; prompt: string; answer: string; difficulty: number }
+export interface PhraseItem { id: number; prompt: string; answer: string; difficulty: number; explanation?: string | null }
 type Result = { gameQuestionId?: number | null; refType?: 'game'; correct: boolean; timeMs?: number };
 type Finish = (r: Result[], score: number, streak: number) => void;
 
@@ -28,7 +29,8 @@ function Header({ i, total, score, streak }: { i: number; total: number; score: 
 }
 
 function Words({ words }: { words: Array<{ word: string; ok: boolean }> }) {
-  return <p className="flex flex-wrap gap-1.5 text-lg font-semibold" lang="en">{words.map((w, k) => <span key={k} className={cn('rounded-md px-1.5', w.ok ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200' : 'bg-red-500/15 text-red-800 underline decoration-wavy dark:text-red-200')}>{w.word}</span>)}</p>;
+  const L = useLanguage();
+  return <p className="flex flex-wrap gap-1.5 text-lg font-semibold" lang={L.html}>{words.map((w, k) => <span key={k} className={cn('rounded-md px-1.5', w.ok ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200' : 'bg-red-500/15 text-red-800 underline decoration-wavy dark:text-red-200')}>{w.word}</span>)}</p>;
 }
 
 /** Estado comum: índice, pontuação, sequência e resultados. */
@@ -47,7 +49,7 @@ function useRun(items: PhraseItem[], onFinish: Finish) {
 
 /* ───────── Fale a Frase ───────── */
 export function SpeakGame({ items, onFinish }: { items: PhraseItem[]; onFinish: Finish }) {
-  const run = useRun(items, onFinish);
+  const run = useRun(items, onFinish); const L = useLanguage();
   const [rec, setRec] = useState<null | { stop: () => void }>(null);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState<null | { said: string; words: Array<{ word: string; ok: boolean }>; score: number }>(null);
@@ -78,8 +80,9 @@ export function SpeakGame({ items, onFinish }: { items: PhraseItem[]; onFinish: 
   return <div className="mx-auto max-w-2xl">
     <Header i={run.i} total={items.length} score={run.score} streak={run.streak} />
     <Card className="p-6">
-      <p className="text-xs font-bold uppercase tracking-wider text-muted">Fale em inglês</p>
-      <p className="mt-2 text-2xl font-extrabold leading-snug" lang="en">{run.cur.answer}</p>
+      <p className="text-xs font-bold uppercase tracking-wider text-muted">Fale em {L.name}</p>
+      <p className="mt-2 text-2xl font-extrabold leading-snug" lang={L.html}>{run.cur.answer}</p>
+      {run.cur.explanation && <p className="mt-1 text-sm italic text-primary/80">{run.cur.explanation}</p>}
       <p className="mt-1 text-sm text-muted">{run.cur.prompt}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {ttsSupported() && <><Button variant="outline" size="sm" onClick={() => void speak(run.cur.answer)}><Volume2 />Ouvir</Button><Button variant="ghost" size="sm" onClick={() => void speak(run.cur.answer, { rate: 0.65 })}><Snail />Devagar</Button></>}
@@ -91,7 +94,7 @@ export function SpeakGame({ items, onFinish }: { items: PhraseItem[]; onFinish: 
         <p className="text-sm text-muted">{busy ? 'Ouvindo o que você disse…' : rec ? 'Gravando… toque para parar' : 'Toque e fale a frase'}</p>
         <button className="text-xs text-muted underline" onClick={() => setTypeMode(true)}><Keyboard className="mr-1 inline size-3" />Sem microfone? Digite</button>
       </div> : <form className="mt-6 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) evaluate(typed); }}>
-        <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Digite a frase em inglês" lang="en" autoFocus />
+        <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={`Digite a frase em ${L.name}`} lang={L.html} autoFocus />
         <Button type="submit"><Check />Conferir</Button>
       </form>}
       {attempt && <ItemFeedback ok={Boolean(passed)} onNext={finishItem} last={run.last}>
@@ -106,7 +109,7 @@ export function SpeakGame({ items, onFinish }: { items: PhraseItem[]; onFinish: 
 
 /* ───────── Monte a Frase ───────── */
 export function OrderGame({ items, onFinish }: { items: PhraseItem[]; onFinish: Finish }) {
-  const run = useRun(items, onFinish);
+  const run = useRun(items, onFinish); const L = useLanguage();
   const tokens = useMemo(() => run.cur.answer.replace(/[.?!,]/g, '').split(/\s+/).filter(Boolean), [run.cur]);
   const pool = useMemo(() => { let s = shuffle(tokens.map((w, k) => ({ w, k }))); for (let n = 0; n < 5 && tokens.length > 1 && s.every((x, k) => x.k === k); n++) s = shuffle(s); return s; }, [tokens]);
   const [picked, setPicked] = useState<number[]>([]);
@@ -117,17 +120,17 @@ export function OrderGame({ items, onFinish }: { items: PhraseItem[]; onFinish: 
   return <div className="mx-auto max-w-2xl">
     <Header i={run.i} total={items.length} score={run.score} streak={run.streak} />
     <Card className="p-6">
-      <p className="text-xs font-bold uppercase tracking-wider text-muted">Monte em inglês</p>
+      <p className="text-xs font-bold uppercase tracking-wider text-muted">Monte em {L.name}</p>
       <p className="mt-2 text-xl font-bold">{run.cur.prompt}</p>
       <div className="mt-5 min-h-14 rounded-xl border-2 border-dashed border-border p-2">
-        <div className="flex flex-wrap gap-2">{picked.map((k) => <button key={k} disabled={checked !== null} onClick={() => setPicked(picked.filter((x) => x !== k))} className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-fg" lang="en">{pool.find((p) => p.k === k)!.w}</button>)}</div>
+        <div className="flex flex-wrap gap-2">{picked.map((k) => <button key={k} disabled={checked !== null} onClick={() => setPicked(picked.filter((x) => x !== k))} className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-fg" lang={L.html}>{pool.find((p) => p.k === k)!.w}</button>)}</div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">{pool.map((p) => <button key={p.k} disabled={picked.includes(p.k) || checked !== null} onClick={() => setPicked([...picked, p.k])}
-        className={cn('rounded-lg border border-border bg-surface px-3 py-1.5 font-semibold transition hover:border-primary', picked.includes(p.k) && 'opacity-30')} lang="en">{p.w}</button>)}</div>
+        className={cn('rounded-lg border border-border bg-surface px-3 py-1.5 font-semibold transition hover:border-primary', picked.includes(p.k) && 'opacity-30')} lang={L.html}>{p.w}</button>)}</div>
       {checked === null && <div className="mt-5 flex gap-2"><Button disabled={picked.length !== tokens.length} onClick={check}><Check />Conferir</Button><Button variant="ghost" onClick={() => setPicked([])}>Limpar</Button></div>}
       {checked !== null && <ItemFeedback ok={checked} last={run.last} onNext={() => { run.record(checked, checked ? 100 : 0); run.next(); }}>
         <p className="font-bold">{checked ? 'Frase correta!' : 'Ordem incorreta'}</p>
-        <p className="mt-1 text-lg font-semibold" lang="en">{run.cur.answer}</p>
+        <p className="mt-1 text-lg font-semibold" lang={L.html}>{run.cur.answer}</p>{run.cur.explanation && <p className="text-sm italic text-primary/80">{run.cur.explanation}</p>}
         {!checked && <p className="mt-1 text-sm text-muted">Você montou: {built}</p>}
       </ItemFeedback>}
     </Card>
@@ -136,10 +139,10 @@ export function OrderGame({ items, onFinish }: { items: PhraseItem[]; onFinish: 
 
 /* ───────── Ouça e Escreva (ditado) ───────── */
 export function DictationGame({ items, onFinish }: { items: PhraseItem[]; onFinish: Finish }) {
-  const run = useRun(items, onFinish);
+  const run = useRun(items, onFinish); const L = useLanguage();
   const [text, setText] = useState(''); const [res, setRes] = useState<null | ReturnType<typeof compareWords>>(null); const [hint, setHint] = useState(false);
   useEffect(() => { setText(''); setRes(null); setHint(false); if (ttsSupported()) setTimeout(() => void speak(items[run.i].answer), 300); }, [run.i]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!ttsSupported()) return <Card className="p-6 text-center text-sm text-muted">Seu navegador não tem voz em inglês disponível. Use o Chrome, Edge ou Safari para o ditado.</Card>;
+  if (!ttsSupported()) return <Card className="p-6 text-center text-sm text-muted">Seu navegador não tem voz em {L.name} disponível. Use o Chrome, Edge ou Safari (no Windows/Android, instale a voz do idioma nas configurações do sistema).</Card>;
   const ok = res ? res.score >= 0.9 : false;
   return <div className="mx-auto max-w-2xl">
     <Header i={run.i} total={items.length} score={run.score} streak={run.streak} />
@@ -149,12 +152,13 @@ export function DictationGame({ items, onFinish }: { items: PhraseItem[]; onFini
         <Button variant="ghost" onClick={() => setHint(true)} disabled={hint}>Dica (tradução)</Button></div>
       {hint && <p className="mt-2 text-sm text-muted">{run.cur.prompt}</p>}
       <form className="mt-5 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (!res && text.trim()) setRes(compareWords(run.cur.answer, text)); }}>
-        <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Escreva em inglês…" lang="en" autoFocus disabled={!!res} autoComplete="off" autoCapitalize="off" spellCheck={false} />
+        <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Escreva em ${L.name}…`} lang={L.html} autoFocus disabled={!!res} autoComplete="off" autoCapitalize="off" spellCheck={false} />
         <Button type="submit" disabled={!!res || !text.trim()}><Check />Conferir</Button>
       </form>
       {res && <ItemFeedback ok={ok} last={run.last} onNext={() => { run.record(ok, Math.round(res.score * 100) + (hint ? 0 : 20)); run.next(); }}>
         <p className="mb-2 font-bold">{ok ? 'Perfeito!' : `${Math.round(res.score * 100)}% das palavras certas`}</p>
         <Words words={res.words} />
+        {run.cur.explanation && <p className="mt-1 text-sm italic text-primary/80">{run.cur.explanation}</p>}
         <p className="mt-2 text-sm text-muted">{run.cur.prompt}</p>
       </ItemFeedback>}
     </Card>

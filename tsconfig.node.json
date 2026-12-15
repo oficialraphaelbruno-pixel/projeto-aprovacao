@@ -25,6 +25,7 @@
     "tests",
     "worker",
     "src/lib/english.ts",
-    "src/lib/utils.ts"
+    "src/lib/utils.ts",
+    "src/lib/korean.ts"
   ]
 }

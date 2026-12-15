@@ -13,6 +13,9 @@ import * as gen from '../lib/generate';
 import { budgetStatus } from '../lib/budget';
 import { getPendingReviews, getWeakTopics } from '../lib/services';
 import { HttpError, notFound } from '../lib/errors';
+import { hasFeature } from '../lib/auth';
+import { recordActivity } from '../lib/gamification';
+import { startVoice, voiceTurn, finishVoice } from '../lib/voice';
 
 export const ai = new Hono<AppEnv>();
 
@@ -36,15 +39,15 @@ async function studentMemory(db: AppEnv['Variables']['db'], userId: string, cid:
   return JSON.stringify({ ...(r.rows[0] as object), pendentes: pend, topicos_fracos: (weak.weakTopics as Array<{ topic: string; subject: string; accuracy: number }>).map((w) => `${w.subject} › ${w.topic} (${Math.round(Number(w.accuracy) * 100)}%)`), nao_praticadas: (weak.notPracticedSubjects as Array<{ subject: string }>).map((s) => s.subject) });
 }
 
-const LANGUAGE_INSTRUCTIONS = (contest: Contest, subjects: string, memory: string, summary: string | null) => `Você é o professor de idiomas do PROJETO APROVAÇÃO (área: ${contest.name}).
-O aluno é brasileiro, tem inglês básico, fala espanhol em nível intermediário/avançado e aprende melhor com frases curtas, exemplos do dia a dia, situações de filmes e jogos.
-ÁREA ISOLADA: trate apenas do idioma desta área. Unidades do curso (slug: nome): ${subjects}.
+const LANGUAGE_INSTRUCTIONS = (contest: Contest, subjects: string, memory: string, summary: string | null) => `Você é o professor de ${String(contest.info?.langName ?? contest.short_name)} do PROJETO APROVAÇÃO (área: ${contest.name}).
+O aluno é brasileiro (português nativo) e aprende melhor com frases curtas, exemplos do dia a dia, situações de filmes, séries e jogos. Adapte-se ao nível dele (veja o nível no teste de nivelamento, se houver na memória).
+ÁREA ISOLADA: trate apenas do idioma desta área. Unidades do curso (slug: nome): ${subjects}.${contest.info?.lang === 'ko-KR' ? '\nPara coreano: sempre mostre o Hangul acompanhado da romanização (Revised Romanization) e da tradução; explique partículas e o nível de formalidade (존댓말 × 반말).' : ''}
 ${GUARDRAIL}
 Como ensinar:
-- Explique em português do Brasil e dê exemplos em inglês com a tradução ao lado.
+- Explique em português do Brasil e dê exemplos no idioma com a tradução ao lado.
 - Prefira frases curtas e úteis. Destaque erros comuns de brasileiros e falsos cognatos.
 - Se o aluno escrever em inglês, corrija de forma gentil: mostre a versão correta e explique o porquê em uma linha.
-- Quando ajudar, compare com o espanhol (semelhanças e diferenças).
+- Se o aluno falar espanhol ou inglês e isso ajudar, compare (semelhanças e diferenças).
 - Situações de filmes: crie diálogos ORIGINAIS inspirados na cena; nunca reproduza falas ou roteiros protegidos e nunca atribua a um filme uma fala que não é dele.
 - Quando o aluno pedir flashcards, resumo, mapa mental ou plano, CHAME A FERRAMENTA correspondente.
 - Seja econômico e prático: termine com 1 mini exercício quando fizer sentido.
@@ -181,7 +184,8 @@ ai.post('/speech/transcribe', async (c) => {
   if (!(file instanceof Blob) || file.size < 500) throw new HttpError(400, 'Áudio vazio. Segure o microfone e fale a frase.', 'bad_audio');
   if (file.size > 1_500_000) throw new HttpError(413, 'Áudio muito longo. Grave no máximo 30 segundos.', 'audio_too_large');
   if (file.type && !file.type.startsWith('audio/')) throw new HttpError(400, 'Formato de áudio inválido.', 'bad_audio');
-  const r = await transcribe(ctxOf(c as never, 'speech_transcribe'), file, seconds, 'en');
+  const lang = String(c.get('contest').info?.lang ?? 'en-US').split('-')[0];
+  const r = await transcribe(ctxOf(c as never, 'speech_transcribe'), file, seconds, lang);
   return c.json({ text: r.text });
 });
 ai.get('/writing', async (c) => c.json((await c.get('db').execute(sql`select e.id, e.theme, e.body, e.word_count, e.created_at, r.score, r.criteria, r.feedback
@@ -190,5 +194,38 @@ ai.get('/writing', async (c) => c.json((await c.get('db').execute(sql`select e.i
 ai.post('/writing', async (c) => {
   const b = z.object({ prompt: z.string().min(3).max(300), text: z.string().min(15, 'Escreva pelo menos uma frase completa.').max(4000) }).parse(await c.req.json());
   await limit(c, c.get('user').id);
-  return c.json(await gen.reviewEnglishWriting(c.get('db'), ctxOf(c as never, 'english_writing'), c.get('user').id, b), 201);
+  const langName = String(c.get('contest').info?.langName ?? c.get('contest').short_name);
+  return c.json(await gen.reviewLanguageWriting(c.get('db'), ctxOf(c as never, 'language_writing'), c.get('user').id, b, langName), 201);
+});
+
+/* ───────── Conversa por voz com IA (recurso liberado por usuário) ───────── */
+async function requireVoice(c: { get: (k: 'access' | 'db') => never }) {
+  if (hasFeature(c.get('access') as never, 'voice')) return;
+  const b = (await (c.get('db') as AppEnv['Variables']['db']).execute(sql`select value from system_settings where key = 'billing.voice'`)).rows[0] as { value: { price?: number; paymentUrl?: string | null } } | undefined;
+  const price = (b?.value.price ?? 19.9).toFixed(2).replace('.', ',');
+  throw new HttpError(402, `A conversa por voz com IA é um recurso à parte (R$ ${price}). ${b?.value.paymentUrl ? 'Use o link de pagamento na tela da conversa;' : 'Fale com o administrador;'} depois do pagamento o acesso é liberado.`, 'feature_locked');
+}
+const langOfContest = (c: { get: (k: 'contest') => Contest }) => String(c.get('contest').info?.langName ?? c.get('contest').short_name);
+const lastLevel = async (db: AppEnv['Variables']['db'], userId: string, cid: number) => ((await db.execute(sql`select level from placement_results where user_id = ${userId} and contest_id = ${cid} order by id desc limit 1`)).rows[0] as { level: string } | undefined)?.level ?? null;
+
+ai.get('/voice/sessions', async (c) => c.json((await c.get('db').execute(sql`select id, scenario, created_at, ended_at, jsonb_array_length(turns) turns, feedback->>'score' score
+  from voice_sessions where user_id = ${c.get('user').id} and contest_id = ${c.get('contest').id} order by created_at desc limit 20`)).rows));
+ai.post('/voice/sessions', async (c) => {
+  await requireVoice(c as never);
+  const { scenario } = z.object({ scenario: z.string().min(2).max(40) }).parse(await c.req.json());
+  return c.json(await startVoice(c.get('db'), c.get('user').id, c.get('contest').id, c.get('contest').slug, scenario), 201);
+});
+ai.post('/voice/sessions/:id/turn', async (c) => {
+  await requireVoice(c as never);
+  const { text } = z.object({ text: z.string().trim().min(1).max(600) }).parse(await c.req.json());
+  await limit(c, c.get('user').id);
+  const id = z.string().uuid().parse(c.req.param('id'));
+  return c.json(await voiceTurn(c.get('db'), ctxOf(c as never, 'voice_turn'), c.get('user').id, id, text, langOfContest(c as never), await lastLevel(c.get('db'), c.get('user').id, c.get('contest').id)));
+});
+ai.post('/voice/sessions/:id/finish', async (c) => {
+  await requireVoice(c as never);
+  const id = z.string().uuid().parse(c.req.param('id'));
+  const r = await finishVoice(c.get('db'), ctxOf(c as never, 'voice_feedback'), c.get('user').id, id, langOfContest(c as never));
+  const act = r.minutes ? await recordActivity(c.get('db'), c.get('user').id, { xp: 30, reason: 'Conversa por voz', refType: 'voice', refId: id, metric: 'minutes', amount: r.minutes }) : null;
+  return c.json({ ...r, activity: act });
 });

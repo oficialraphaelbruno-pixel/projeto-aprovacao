@@ -19,6 +19,6 @@ export interface RateLimit { limit(opts: { key: string }): Promise<{ success: bo
 export interface AuthUser { id: string; email: string; name: string | null; role: 'student' | 'admin' }
 
 /** Acesso do usuário: áreas liberadas (null = todas) e teto mensal de IA em R$ (null = sem teto). */
-export interface Access { contests: string[] | null; aiLimitBrl: number | null }
+export interface Access { contests: string[] | null; aiLimitBrl: number | null; features: string[] | 'all' }
 
 export type AppEnv = { Bindings: Env; Variables: { user: AuthUser; db: Db; requestId: string; contest: Contest; access: Access } };

@@ -147,8 +147,8 @@ export async function analyzeEssay(db: Db, ctx: CallCtx, userId: string, essayId
 
 export type { Passage };
 
-/** Correção de escrita em inglês (área de idiomas): erros explicados em português, texto corrigido e nível estimado. */
-export async function reviewEnglishWriting(db: Db, ctx: CallCtx, userId: string, input: { prompt: string; text: string }) {
+/** Correção de escrita no idioma da área (área de idiomas): erros explicados em português, texto corrigido e nível estimado. */
+export async function reviewLanguageWriting(db: Db, ctx: CallCtx, userId: string, input: { prompt: string; text: string }, langName = 'inglês') {
   const words = input.text.trim().split(/\s+/).filter(Boolean).length;
   const ins = await db.execute(sql`insert into essays (user_id, contest_id, theme, body, word_count) values (${userId}, ${ctx.contestId!}, ${input.prompt}, ${input.text}, ${words}) returning id`);
   const essayId = Number((ins.rows[0] as { id: number }).id);
@@ -156,9 +156,9 @@ export async function reviewEnglishWriting(db: Db, ctx: CallCtx, userId: string,
   const schema = { type: 'object', additionalProperties: false, required: ['corrected', 'score', 'level', 'errors', 'strengths', 'tip'], properties: {
     corrected: { type: 'string' }, score: { type: 'number' }, level: { type: 'string', enum: ['A1', 'A2', 'B1', 'B2', 'C1'] },
     errors: { type: 'array', items: err }, strengths: { type: 'string' }, tip: { type: 'string' } } };
-  const { data, model } = await structured<{ corrected: string; score: number; level: string; errors: Array<{ original: string; correction: string; explanation: string }>; strengths: string; tip: string }>({ ...ctx, feature: 'english_writing' }, {
+  const { data, model } = await structured<{ corrected: string; score: number; level: string; errors: Array<{ original: string; correction: string; explanation: string }>; strengths: string; tip: string }>({ ...ctx, feature: 'language_writing' }, {
     model: 'chat', schemaName: 'correcao_ingles', schema, maxOutputTokens: 2500,
-    instructions: `Você é professor de inglês para um aluno brasileiro de nível básico/intermediário. ${GUARDRAIL}
+    instructions: `Você é professor de ${langName} para um aluno brasileiro de nível básico/intermediário. ${GUARDRAIL}${langName === 'coreano' ? ' Em cada correção, inclua a romanização (Revised Romanization) entre parênteses ao lado do Hangul.' : ''}
 Corrija o texto do aluno: liste cada erro (gramática, vocabulário, ortografia, ordem das palavras) com o trecho original, a correção e uma explicação CURTA em português do Brasil.
 Não reescreva o estilo do aluno sem necessidade: “corrected” é o texto dele corrigido, natural, mantendo as ideias.
 “score” de 0 a 10 (comunicação + correção gramatical). “level” = nível CEFR estimado do texto. “strengths” = 1 a 2 frases em português sobre o que ele fez bem. “tip” = uma dica prática em português para o próximo texto.`,

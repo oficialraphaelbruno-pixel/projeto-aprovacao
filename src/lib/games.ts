@@ -6,15 +6,15 @@ const PREFEITURA: Record<string, Label> = {
   'quem-faz-o-que': { name: 'Quem faz o quê?', description: 'Modalidades de licitação, leis orçamentárias e atribuições na administração pública.' },
 };
 const IDIOMA: Record<string, Label> = {
-  'memoria-bancaria': { name: 'Memória de Vocabulário', description: 'Encontre os pares palavra em inglês ↔ tradução.' },
-  'conecte-os-conceitos': { name: 'Ligue as Palavras', description: 'Ligue cada palavra em inglês à sua tradução.' },
-  'desafio-das-siglas': { name: 'O Que Significa?', description: 'Veja a palavra em inglês (com exemplo) e escolha a tradução.' },
-  'quem-faz-o-que': { name: 'Como Se Diz?', description: 'Do português para o inglês: palavras e frases, com os erros mais comuns de brasileiros.' },
+  'memoria-bancaria': { name: 'Memória de Vocabulário', description: 'Encontre os pares palavra ↔ tradução.' },
+  'conecte-os-conceitos': { name: 'Ligue as Palavras', description: 'Ligue cada palavra à sua tradução.' },
+  'desafio-das-siglas': { name: 'O Que Significa?', description: 'Veja a palavra no idioma (com exemplo) e escolha a tradução.' },
+  'quem-faz-o-que': { name: 'Como Se Diz?', description: 'Do português para o idioma: palavras e frases, com os erros mais comuns de brasileiros.' },
   'complete-o-conceito': { name: 'Complete a Frase', description: 'Gramática na prática: escolha a palavra que completa a frase.' },
   'verdadeiro-ou-falso': { name: 'Verdadeiro ou Falso', description: 'Regras de gramática, vocabulário e falsos cognatos.' },
-  'caca-a-pegadinha': { name: 'Caça aos Falsos Cognatos', description: 'Pegadinhas clássicas: pretend, actually, library…' },
+  'caca-a-pegadinha': { name: 'Caça aos Falsos Cognatos', description: 'Pegadinhas clássicas e falsos amigos do idioma.' },
   'quiz-relampago': { name: 'Quiz Relâmpago', description: '60 segundos com tudo misturado: vocabulário, gramática e tradução.' },
-  'escada-da-aprovacao': { name: 'Escada do Inglês', description: 'Do mais fácil ao mais difícil; um erro te faz descer.' },
+  'escada-da-aprovacao': { name: 'Escada do Idioma', description: 'Do mais fácil ao mais difícil; um erro te faz descer.' },
 };
 export function gameLabel(slug: string, kind: string | undefined, fallback: Label) {
   const map = kind === 'prefeitura' ? PREFEITURA : kind === 'idioma' ? IDIOMA : null;

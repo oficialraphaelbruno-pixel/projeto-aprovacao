@@ -44,3 +44,7 @@ Aprender por jogos, frases curtas e situações do dia a dia, em vez de videoaul
   - Situações inspiradas em cenas conhecidas (ex.: uma conversa “estilo Shrek”), mas com falas ORIGINAIS escritas para o app.
   - Não copiar roteiros nem falas protegidas por direitos autorais, e não inventar falas atribuindo-as aos filmes.
 - **Custo**: R$ 0 de infraestrutura; só o consumo de IA, controlado pelo orçamento mensal que já existe.
+
+## Vendas
+- Liberação automática da conversa por voz após pagamento: exige a API do BTG Empresas (cobrança Pix/link + webhook de confirmação) com credenciais do titular. Hoje: link de pagamento configurável + liberação manual no painel.
+- Cadastro self-service com pagamento, planos e página de vendas.

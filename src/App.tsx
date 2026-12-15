@@ -36,6 +36,8 @@ const GamePlay = lazy(() => import('./pages/GamePlay'));
 const Achievements = lazy(() => import('./pages/Achievements'));
 const WhyPass = lazy(() => import('./pages/WhyPass'));
 const Writing = lazy(() => import('./pages/Writing'));
+const Placement = lazy(() => import('./pages/Placement'));
+const Conversation = lazy(() => import('./pages/Conversation'));
 const Settings = lazy(() => import('./pages/Settings'));
 const AdminCosts = lazy(() => import('./pages/admin/Costs'));
 const AdminMaterials = lazy(() => import('./pages/admin/Materials'));
@@ -101,6 +103,8 @@ export default function App() {
             <Route path="conquistas" element={<Achievements />} />
             <Route path="por-que-eu-quero-passar" element={<WhyPass />} />
             <Route path="escrita" element={<Writing />} />
+            <Route path="nivelamento" element={<Placement />} />
+            <Route path="conversa" element={<Conversation />} />
             <Route path="configuracoes" element={<Settings />} />
             <Route path="admin/custos" element={<AdminCosts />} />
             <Route path="admin/materiais" element={<AdminMaterials />} />

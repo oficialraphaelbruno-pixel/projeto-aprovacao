@@ -203,8 +203,8 @@ run('API (integração com Neon dev)', () => {
     const ph = await call<{ kind: string; items: Array<{ answer: string; prompt: string }> }>('GET', '/games/fale-a-frase/content?n=5', undefined, token, EN);
     expect(ph.json.kind).toBe('phrases'); expect(ph.json.items.length).toBe(5);
     expect((await call('GET', '/games/fale-a-frase/content', undefined, token)).status).toBe(404);
-    const q = await call<{ theme: string }>('GET', '/quotes/today', undefined, token, EN); expect(q.json.theme).toBe('idiomas');
-    const w = await call<{ theme: string }>('GET', '/quotes/why', undefined, token, EN); expect(w.json.theme).toBe('idiomas');
+    const q = await call<{ theme: string }>('GET', '/quotes/today', undefined, token, EN); expect(['idiomas', 'idioma:ingles']).toContain(q.json.theme);
+    const w = await call<{ theme: string }>('GET', '/quotes/why', undefined, token, EN); expect(['idiomas', 'idioma:ingles']).toContain(w.json.theme);
     const vocab = await call<Array<{ term: string }>>('GET', '/glossary', undefined, token, EN); expect(vocab.json.some((g) => g.term === 'deadline')).toBe(true);
     expect((await call<Array<{ term: string }>>('GET', '/glossary')).json.some((g) => g.term === 'deadline')).toBe(false);
     const dash = await call<{ readiness: { formula: string }; recommendations: Array<{ link: string }> }>('GET', '/dashboard', undefined, token, EN);
@@ -275,6 +275,59 @@ run('API (integração com Neon dev)', () => {
       globalThis.fetch = realFetch;
       const { neon } = await import('@neondatabase/serverless'); await neon(DB!)`delete from user_access where email = 'cunhada@projeto-aprovacao.test'`;
     }
+  });
+  it('coreano: área própria (Hangul, K-dramas, sem esportes/finanças) e números em coreano', async () => {
+    const KO = 'coreano';
+    const subj = await call<Array<{ slug: string; topics: Array<{ lesson: { examples: Array<{ rom?: string }> } | null }> }>>('GET', '/subjects', undefined, token, KO);
+    expect(subj.json.map((x) => x.slug)).toEqual(['ko-hangul', 'ko-fundamentos', 'ko-gramatica', 'ko-vocabulario', 'ko-cultura', 'ko-girias']);
+    expect(subj.json.flatMap((x) => x.topics).every((t) => t.lesson!.examples.every((e) => e.rom))).toBe(true);
+    const games = (await call<Array<{ slug: string }>>('GET', '/games', undefined, token, KO)).json.map((g) => g.slug);
+    expect(games).toContain('numeros-em-coreano'); expect(games).not.toContain('numeros-em-ingles'); expect(games).toContain('fale-a-frase');
+    expect((await call<Array<{ slug: string }>>('GET', '/games', undefined, token, 'ingles')).json.map((g) => g.slug)).not.toContain('numeros-em-coreano');
+    const ph = await call<{ items: Array<{ explanation: string | null }> }>('GET', '/games/fale-a-frase/content?n=5', undefined, token, KO);
+    expect(ph.json.items.every((i) => !!i.explanation)).toBe(true);
+    const q = await call<{ theme: string }>('GET', '/quotes/today', undefined, token, KO); expect(['idiomas', 'idioma:coreano']).toContain(q.json.theme);
+  });
+  it('nivelamento: perguntas sem gabarito, correção no servidor e trilha pelo nível', async () => {
+    const g = await call<{ available: boolean; items: Array<{ id: string; answer?: string; options: string[] }> }>('GET', '/placement', undefined, token, 'ingles');
+    expect(g.json.available).toBe(true); expect(g.json.items.length).toBe(20); expect(g.json.items.every((i) => i.answer === undefined)).toBe(true);
+    const { placementBank } = await import('../worker/lib/placement');
+    const answers = Object.fromEntries(placementBank('ingles')!.filter((x) => x.level === 'A1' || x.level === 'A2').map((x) => [x.id, x.answer]));
+    const r = await call<{ level: string; start: { slug: string } }>('POST', '/placement', { answers }, token, 'ingles');
+    expect(r.status).toBe(201); expect(r.json.level).toBe('A2'); expect(r.json.start.slug).not.toBe('en-fundamentos');
+    const d = await call<{ placement: { level: string } }>('GET', '/dashboard', undefined, token, 'ingles'); expect(d.json.placement.level).toBe('A2');
+    expect((await call('GET', '/placement', undefined, token)).json).toMatchObject({ available: false });
+  });
+  it('conversa por voz: bloqueada sem o recurso (402) e completa com o recurso (OpenAI simulada)', async () => {
+    const { neon } = await import('@neondatabase/serverless'); const q = neon(DB!);
+    const guest = await sign('test-user-guest2', 'guest2@projeto-aprovacao.test');
+    await q`delete from user_access where email = 'guest2@projeto-aprovacao.test'`;
+    await q`insert into user_access (email, name, contests, ai_monthly_limit_brl, features) values ('guest2@projeto-aprovacao.test', 'Convidada 2', '{coreano}', 5, '{}')`;
+    const { invalidateAccess } = await import('../worker/lib/auth'); invalidateAccess();
+    const cat = await call<{ unlocked: boolean; price: number; scenarios: unknown[] }>('GET', '/voice/scenarios', undefined, guest);
+    expect(cat.json.unlocked).toBe(false); expect(cat.json.scenarios.length).toBeGreaterThan(3);
+    const locked = await call<{ code: string }>('POST', '/ai/voice/sessions', { scenario: 'cafe' }, guest); expect(locked.status).toBe(402); expect(locked.json.code).toBe('feature_locked');
+    await q`delete from user_access where email = 'guest2@projeto-aprovacao.test'`; invalidateAccess();
+    // Titular: fluxo completo com OpenAI simulada
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.startsWith('https://api.openai.com/')) return realFetch(input, init);
+      const body = JSON.parse(String(init?.body)); const name = body.text?.format?.name;
+      const out = name === 'turno_conversa' ? { reply: '아메리카노 한 잔이요? 사이즈는요?', reply_pt: 'Um americano? E o tamanho?', romanization: 'amerikano han janiyo? saijeuneunyo?', correction: 'Você disse … → melhor: 아메리카노 한 잔 주세요.', end: false }
+        : { summary: 'Boa conversa.', score: 7, level: 'A1', mistakes: [{ said: '아메리카노 주세요', better: '아메리카노 한 잔 주세요 (amerikano han jan juseyo)', explanation: 'Use o contador 잔.' }], phrases: [{ text: '아이스로 주세요', pt: 'Gelado, por favor' }], tip: 'Treine os contadores.' };
+      return Response.json({ status: 'completed', usage: { input_tokens: 200, output_tokens: 80 }, output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(out) }] }] });
+    }) as typeof fetch;
+    const req = (path: string, b: unknown) => app.fetch(new Request(`http://localhost/api${path}`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'x-contest': 'coreano', 'content-type': 'application/json', origin: 'http://localhost' }, body: JSON.stringify(b) }), { ...env, OPENAI_API_KEY: 'sk-test' }, ctx);
+    try {
+      const st = await req('/ai/voice/sessions', { scenario: 'cafe' }); expect(st.status).toBe(201);
+      const { id, turns } = await st.json() as { id: string; turns: Array<{ text: string }> }; expect(turns[0].text).toContain('주문');
+      const t = await req(`/ai/voice/sessions/${id}/turn`, { text: '아메리카노 주세요' }); expect(t.status).toBe(200);
+      const tj = await t.json() as { reply: string; romanization: string; correction: string }; expect(tj.romanization).toContain('amerikano'); expect(tj.correction).toContain('잔');
+      const f = await req(`/ai/voice/sessions/${id}/finish`, {}); expect(f.status).toBe(200);
+      const fj = await f.json() as { feedback: { score: number; mistakes: unknown[] } }; expect(fj.feedback.score).toBe(7); expect(fj.feedback.mistakes.length).toBe(1);
+      expect((await req(`/ai/voice/sessions/${id}/turn`, { text: 'oi' })).status).toBe(409);
+    } finally { globalThis.fetch = realFetch; }
   });
   it('concursos isolados: Bancário e Prefeitura não se misturam', async () => {
     const SL = 'prefeitura-santa-luzia';

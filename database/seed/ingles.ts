@@ -22,7 +22,7 @@ export const EN_CONTEST = {
     primary: '#2b4a9b', primaryDark: '#1f3878', accent: '#ff6f7f', accentSoft: '#ffd3d8', navy: '#14224d', petrol: '#1f3878', onAccent: '#14224d',
     headline: 'Rumo ao inglês fluente', disclaimer: 'Área de idiomas do Projeto Aprovação: conteúdo original, sem vínculo com cursos ou escolas.',
   },
-  info: { niveis: 'A1 → B1 (CEFR)', foco: ['escrita', 'leitura', 'fala', 'vocabulário', 'gramática'] },
+  info: { niveis: 'A1 → B1 (CEFR)', foco: ['escrita', 'leitura', 'fala', 'vocabulário', 'gramática'], lang: 'en-US', langName: 'inglês' },
 };
 
 export interface Lesson { intro: string; points: string[]; examples: Array<{ en: string; pt: string }>; tip?: string }

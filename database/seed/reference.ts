@@ -59,7 +59,8 @@ export const GAMES = [
   { slug: 'fale-a-frase', name: 'Fale a Frase', mechanic: 'speech', description: 'Ouça, aperte o microfone e fale a frase. A nota é calculada palavra por palavra.' },
   { slug: 'monte-a-frase', name: 'Monte a Frase', mechanic: 'order', description: 'Coloque as palavras na ordem certa para formar a frase em inglês.' },
   { slug: 'ouca-e-escreva', name: 'Ouça e Escreva', mechanic: 'dictation', description: 'Ditado: ouça a frase e escreva exatamente o que ouviu.' },
-  { slug: 'numeros-em-ingles', name: 'Números em Inglês', mechanic: 'numbers', description: 'Números por extenso, preços e idades — gerados na hora, sem fim.' },
+  { slug: 'numeros-em-ingles', name: 'Números em Inglês', mechanic: 'numbers', description: 'Números por extenso, ordinais, anos e placares — gerados na hora, sem fim.' },
+  { slug: 'numeros-em-coreano', name: 'Números em Coreano', mechanic: 'numbers', description: 'Os dois sistemas (sino-coreano e nativo): preços, idades, horas e placares — gerados na hora.' },
 ];
 
 export const ERROR_CATEGORIES = [

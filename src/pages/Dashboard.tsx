@@ -13,6 +13,7 @@ import { ContestUpdatesBanner } from '@/components/ContestUpdates';
 
 interface Dash {
   level: { xp_total: number; level: number; streak_days: number; best_streak: number; nextLevelXp: number; currentLevelXp: number };
+  placement?: { level: string } | null;
   today: { minutes: number; questions: number; correct: number; flashcards: number; xp: number; games?: number; game_questions?: number } | null;
   last14: Array<{ day: string; minutes: number; questions: number; correct: number }>;
   subjects: Array<{ slug: string; name: string; color: string; exam_questions: number; attempts: number; correct: number; topic_count?: number; topics_done?: number }>;
@@ -75,6 +76,7 @@ export default function Dashboard() {
           <div className="space-y-2 text-sm">
             {days != null && <div><p className="text-3xl font-extrabold tabular-nums">{days > 0 ? days : 0}</p><p className="text-xs text-white/60">dias até a prova</p></div>}
             {days == null && !lang && <Link to="/configuracoes" className="text-xs text-bb-yellow underline">Definir data da prova</Link>}
+            {lang && <Link to="/nivelamento" className="block"><p className="text-3xl font-extrabold">{d?.placement?.level ?? '?'}</p><p className="text-xs text-white/60 underline">{d?.placement ? 'seu nível · refazer teste' : 'fazer teste de nivelamento'}</p></Link>}
             <p className="flex items-center gap-1 font-semibold text-orange-300"><Flame className="size-4" />{lvl?.streak_days ?? 0} dia(s) seguidos</p>
           </div>
         </div>

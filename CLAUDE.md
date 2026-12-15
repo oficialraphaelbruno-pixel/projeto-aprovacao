@@ -1,6 +1,6 @@
 # CLAUDE.md — Diretrizes permanentes do PROJETO APROVAÇÃO
 
-Plataforma privada de preparação **multiconcurso**: **Escriturário do Banco do Brasil** (com provas da Caixa/Cesgranrio) e **Prefeitura de Santa Luzia/MG — Analista Administrativo** (COTEC/FADENOR).
+Plataforma de estudos **multiárea**: concursos (**Escriturário do Banco do Brasil** — com provas da Caixa/Cesgranrio — e **Prefeitura de Santa Luzia/MG — Analista Administrativo**, COTEC/FADENOR) e **idiomas** (Inglês, Coreano). O titular pretende vender: há convidados com acesso por área.
 Slogan: *Estude com estratégia. Conquiste seu futuro.*
 
 ## Infraestrutura definitiva (obrigatória)
@@ -28,8 +28,9 @@ Slogan: *Estude com estratégia. Conquiste seu futuro.*
 ## Multiconcurso
 - Conteúdo é sempre escopado por concurso (`contest_id`). O cliente envia o header `x-contest: <slug>`; o middleware `withContest` (`worker/lib/contest.ts`) valida e expõe `c.get('contest')`.
 - NUNCA misturar disciplinas/questões/materiais entre concursos. Toda nova consulta de conteúdo deve filtrar por `contest_id`.
-- Área de idiomas: contest kind `idioma` (slug `ingles`), unidades com prefixo `en-`, lições em `topics.lesson`; conteúdo em `database/seed/ingles.ts` (original — nunca copiar falas de filmes).
-- Todo idioma deve ter as unidades **Esportes e futebol** (vocabulário, placares, regras, narração), **Finanças e investimentos** e **Gírias e expressões** do país (fala informal, séries/filmes/jogos, linguagem forte só para reconhecer) e a lição **Como ler números** — pedido do usuário. Objetivo do aluno: FLUÊNCIA.
+- Área de idiomas: contest kind `idioma`; `info.lang` (BCP-47) e `info.langName` guiam voz, transcrição e textos. Inglês (`ingles`, prefixo `en-`) e Coreano (`coreano`, prefixo `ko-`, Hangul + romanização em tudo). Lições em `topics.lesson`; conteúdo em `database/seed/<idioma>.ts`, semeado por `seedLanguage()` (original — nunca copiar falas de filmes/músicas).
+- Unidades por idioma (definidas pelo usuário): **Inglês** = esportes/futebol, finanças/investimentos, gírias americanas + lição de números. **Coreano** = K-dramas/K-pop/filmes + gírias (SEM esportes e finanças). Todo idioma tem a lição de leitura de números e o teste de nivelamento. Objetivo: FLUÊNCIA.
+- Multiusuário: titular = ADMIN_EMAILS (acesso total). Convidados em `user_access` (áreas, teto mensal de IA, `features`). Contas criadas pelo plugin Admin do Neon Auth (cadastro público continua fechado). Recurso pago `voice` (conversa por voz, R$ 19,90; preço/link em system_settings `billing.voice`); liberação manual no painel.
 - Disciplinas da Prefeitura usam slugs com prefixo `sl-`. Importar apostilas: `npm run import:pdfs -- "<pasta>" --concurso prefeitura-santa-luzia`.
 
 ## Segurança
